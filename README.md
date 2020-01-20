@@ -21,7 +21,7 @@ LaTeX-like math syntax for faster typing.
 | Token | LaTeX | Notes |
 | --- | --- | --- |
 | `$` | `\` | Escape character **(?)** |
-| `  ` | `$` | Double space, inline math |
+| <code>&nbsp;&nbsp;</code> | `$` | Double space, inline math |
 | `\t` | `$$` | Math (`\t` precedes every line, empty lines before and after), compile to `align*` or `gather*`, depending on presence of alignment characters |
 | `&` | `&` | Alignment character |
 | `//`, `/*`...`*/` | `%` | Comment **(?)** |
@@ -42,19 +42,19 @@ LaTeX-like math syntax for faster typing.
 | `}` | `\right\}` |  |
 | `[` | `{` | grouping operator |
 | `]` | `}` | grouping operator |
-| `l`\[bracket\] | `\left`\[bracket\] | also for absolute value `l|` or no bracket `l.` |
+| `l`\[bracket\] | `\left`\[bracket\] | also for absolute value <code>l&#124;</code> or no bracket `l.` |
 | `r`\[bracket\] | `\right`\[bracket\] |  |
-| `m`\[bracket\] | `\midd`\[bracket\] | no standard LaTeX command, example `m|` |
+| `m`\[bracket\] | `\midd`\[bracket\] | no standard LaTeX command, example <code>m&#124;</code> |
 | `[[` | `\left\llbracket` |  |
 | `]]` | `\right\rrbracket` |  |
-| `l||` | `\left\lVert` |  |
-| `r||` | `\right\rVert` |  |
+| <code>l&#124;&#124;</code> | `\left\lVert` |  |
+| <code>r&#124;&#124;</code> | `\right\rVert` |  |
 | `l<` | `\left<` | `<` only is smaller than! |
 | `r>` | `\right>` | `>` only is greater than! |
-| `|_` | `\left\lfloor` | for vertical bar and subscript, use `| _` **(?)** |
-| `_|` | `\right\rfloor` |  |
-| `|~` | `\left\lceil` |  |
-| `~|` | `\right\rceil` |  |
+| <code>&#124;_</code> | `\left\lfloor` | for vertical bar and subscript, use <code>&#124; _</code> **(?)** |
+| <code>_&#124;</code> | `\right\rfloor` |  |
+| <code>&#124;~</code> | `\left\lceil` |  |
+| <code>~&#124;</code> | `\right\rceil` |  |
 
 #### Other
 
@@ -94,7 +94,7 @@ Use `[]` when necessary for agument grouping!
 | `not` | `\lnot` |  |
 | `sqrt` expr | `\sqrt{`expr`}` |  |
 | `root` expr1 expr2 | `\sqrt[`expr1`]{`expr2`}` |  |
-| `abs` expr | `\left|`expr`\right|` |  |
+| `abs` expr | <code>\left&#124;</code>expr<code>\right&#124;</code> |  |
 | `norm` expr | `\left\lVert`expr`\right\rVert` |  |
 | `floor` expr | `\left\lfloor`expr`\right\rfloor` |  |
 | `ceil` expr | `\left\lceil`expr`\right\rceil` |  |
