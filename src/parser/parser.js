@@ -23,16 +23,25 @@ function prepareSymbols() {
     else return 0;
   });
   for (let i = 0; i < symTab.length; i++) {
-    console.log(getStr(symTab[i]));
     if (i + 1 < symTab.length && getStr(symTab[i]) === getStr(symTab[i + 1])) {
       console.warn(`${getStr(symTab[i])} appears twice in symbol table!`);
       retObj.valid = false;
     }
+    symTab[i] = {
+      str: getStr(symTab[i]),
+      symbol: symTab[i][0],
+      latex: symTab[i][1],
+      importance: symTab[i][2],
+      type: symTab[i][3],
+      flags: (typeof symTab[i][4] === 'number' ? symTab[i][4] : 0),
+    };
   }
   retObj.symbols = symTab;
   return retObj;
 }
 
-function parseMath(expr) {
-  
+function parseMath(expr, idx = 0, groups = []) {
+  while (idx < expr.length && expr[idx] == ' ') {
+
+  }
 }
