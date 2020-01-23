@@ -11,9 +11,18 @@
   <link rel="stylesheet" href="XXX.css">
   <script src="../parser/symbols.js"></script>
   <script src="../parser/parser.js"></script>
+  <script>
+  
+  function main() {
+    initParser();
+    parseMath(`l[ L' : barK r] = alpha^2 over [x |-> y xx z] + |_ r :/ s _|`);
+    // parseMath(`overr   a`);
+  }
+
+  </script>
 </head>
 
-<body onLoad="prepareSymbols();">
+<body onLoad="main();">
 
 </body>
 </html>

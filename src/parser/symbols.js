@@ -1,9 +1,23 @@
-// [token, latex, priority: 1 important ..., flags]
-const SPECIAL_CHARS = 0, BRACKETS = 1, MATRICES = 2, RELATIONS = 3, OPERATORS = 4, ARROWS = 5, TEXT = 6, EXPRESSIONS = 7;
-const HEADERS = ['Special characters', 'Brackets', 'Matrices and layout', 'Relations', 'Operators', 'Arrows', 'Text and accents', 'Fractions, sums, etc.'];
-const CLOSING_B = 1; const OPENING_B = (1 << 1); const DEFAULT_B = (1 << 2); const GROUPING_B = (1 << 3); const BRACKET_QUALIFIER = (1 << 4);
-const SINGLE_LETTER = (1 << 5); const TO_OF_GROUP = (1 << 6);
+// Token groups
+const SPECIAL_CHARS = 0, BRACKETS = 1, MATRICES = 2, RELATIONS = 3, OPERATORS = 4, ARROWS = 5,
+  TEXT = 6, EXPRESSIONS = 7;
+const HEADERS = ['Special characters', 'Brackets', 'Matrices and layout', 'Relations', 'Operators',
+  'Arrows', 'Text and accents', 'Fractions, sums, etc.'];
 
+const CLOSING_B = 1; // closing bracket
+const OPENING_B = (1 << 1); // opening bracket
+const DEFAULT_B = (1 << 2); // this bracket should be preceded by \left or \right by default
+const GROUPING_B = (1 << 3); // this bracket is used for grouping but should not be rendered
+const BRACKET_QUALIFIER = (1 << 4); // this token can precede a bracket to specify
+  // whether it is a left, right (or middle) bracket
+const SINGLE_LETTER = (1 << 5); // this token can take single-letter arguments which do not require
+  // a space or bracket between the token and the argument
+const TO_OF_GROUP = (1 << 6); // special ... to ... of structure (LaTeX equivalent: _{...}^{...})
+const NOT_INLINE = (1 << 7); // flag indicating that this command does cause sub- or superscripts,
+  // or, in general, that the parsed command needs to be grouped in LaTeX code when followed by
+  // sub- or superscripts (it will anyway be grouped if it itself appears as a sub- or superscript)
+
+// [token, latex, priority: 1 important ..., flags]
 const SYMBOL_TABLE = [
 
   // Brackets
@@ -29,21 +43,21 @@ const SYMBOL_TABLE = [
   ['~|', '\\rceil', 3, BRACKETS, CLOSING_B | DEFAULT_B],
 
   // Matrices and layout
-  ['[:', '\\begin{matrix}', 1, MATRICES],
-  [':]', '\\end{matrix}', 1, MATRICES],
+  [['[:', 0, ':]'], ['\\begin{matrix}', 0, '\\end{matrix}'], 1, MATRICES],
   ['&', '&', 1, MATRICES],
   ['//', '\\\\', 1, MATRICES],
-  ['{:', '\\begin{cases}', 2, MATRICES],
-  [':}', '\\end{cases}', 2, MATRICES],
+  [['{:', 0, ':}'], ['\\begin{cases}', 0, '\\end{cases}'], 2, MATRICES],
   [['oset', 0, 1], ['\\overset{', 0, '}{', 1, '}'], 2, MATRICES],
   [['uset', 0, 1], ['\\underset{', 0, '}{', 1, '}'], 2, MATRICES],
   [['obrace', 0], ['\\overbrace{', 0, '}'], 1, MATRICES],
   [['ubrace', 0], ['\\underbrace{', 0, '}'], 1, MATRICES],
-  ['l_', '\\limits_', 3, MATRICES],
-  ['l^', '\\limits^', 3, MATRICES],
+  [['l_', 0], ['\\limits_{', 0, '}'], 3, MATRICES, NOT_INLINE],
+  [['l^', 0], ['\\limits^{', 0, '}'], 3, MATRICES, NOT_INLINE],
   [['stack', 0], ['\\stackrel{', 0, '}'], 3, MATRICES],
   ['\t', '\\quad', 2, MATRICES],
   ['\t\t', '\\qquad', 2, MATRICES],
+  [[0, '^', 1], [0, '^{', 1, '}'], 1, MATRICES, NOT_INLINE],
+  [[0, '_', 1], [0, '_{', 1, '}'], 1, MATRICES, NOT_INLINE],
 
   // Relations
   ['<=', '\\leq', 1, RELATIONS],
@@ -137,6 +151,7 @@ const SYMBOL_TABLE = [
   [['ol', 0], ['\\overline{', 0, '}'], 1, TEXT, SINGLE_LETTER],
   [['ul', 0], ['\\underline{', 0, '}'], 1, TEXT, SINGLE_LETTER],
   ['ell', '\\ell', 2, TEXT],
+  ['\'', '\'', 4, TEXT, NOT_INLINE],
   ['alpha', '\\alpha', 1, TEXT], ['Alpha', '\\Alpha', 1, TEXT], ['beta', '\\beta', 1, TEXT], ['Beta', '\\Beta', 1, TEXT],
   ['gamma', '\\gamma', 1, TEXT], ['Gamma', '\\Gamma', 1, TEXT], ['delta', '\\delta', 1, TEXT], ['Delta', '\\Delta', 1, TEXT],
   ['epsilon', '\\varepsilon', 1, TEXT], ['Epsilon', '\\Epsilon', 1, TEXT], ['varepsilon', '\\epsilon', 1, TEXT],
@@ -156,9 +171,9 @@ const SYMBOL_TABLE = [
   ['omega', '\\omega', 1, TEXT], ['Omega', '\\Omega', 1, TEXT],
 
   // Special expressions (sums etc.)
-  [['sum', TO_OF_GROUP], ['\\sum', TO_OF_GROUP], 1, EXPRESSIONS],
-  [['prod', TO_OF_GROUP], ['\\prod', TO_OF_GROUP], 1, EXPRESSIONS],
-  [['int', TO_OF_GROUP], ['\\int', TO_OF_GROUP], 1, EXPRESSIONS],
+  [['sum', TO_OF_GROUP], ['\\sum', TO_OF_GROUP], 1, EXPRESSIONS, NOT_INLINE],
+  [['prod', TO_OF_GROUP], ['\\prod', TO_OF_GROUP], 1, EXPRESSIONS, NOT_INLINE],
+  [['int', TO_OF_GROUP], ['\\int', TO_OF_GROUP], 1, EXPRESSIONS, NOT_INLINE],
   [[0, 'over', 1], ['\\frac{', 0, '}{', 1, '}'], 1, EXPRESSIONS],
   [[0, 'binom', 1], ['\\binom{', 0, '}{', 1, '}'], 2, EXPRESSIONS],
 
