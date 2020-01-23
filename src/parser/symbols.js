@@ -16,8 +16,12 @@ const TO_OF_GROUP = (1 << 6); // special ... to ... of structure (LaTeX equivale
 const NOT_INLINE = (1 << 7); // flag indicating that this command does cause sub- or superscripts,
   // or, in general, that the parsed command needs to be grouped in LaTeX code when followed by
   // sub- or superscripts (it will anyway be grouped if it itself appears as a sub- or superscript)
+const MIDDLE_B = (1 << 8); // middle bracket
+const DEFAULT2_B = (1 << 9); // this should be treated like a bracket preceded by \left or \right,
+  // but not actually preceded by \left or \right
 
-// [token, latex, priority: 1 important ..., flags]
+// [token, latex, priority: 1 important ..., flags, may only be closed / opened with (ignore when
+  // used with bracket qualifier!)]
 const SYMBOL_TABLE = [
 
   // Brackets
@@ -25,8 +29,8 @@ const SYMBOL_TABLE = [
   [')', ')', 1, BRACKETS, CLOSING_B | DEFAULT_B],
   ['{', '\\{', 1, BRACKETS, OPENING_B | DEFAULT_B],
   ['}', '\\}', 1, BRACKETS, CLOSING_B | DEFAULT_B],
-  ['[', '[', 1, BRACKETS, OPENING_B | GROUPING_B],
-  [']', ']', 1, BRACKETS, CLOSING_B | GROUPING_B],
+  ['[', '[', 1, BRACKETS, OPENING_B | GROUPING_B, ']'],
+  [']', ']', 1, BRACKETS, CLOSING_B | GROUPING_B, '['],
   ['l', '\\left', 1, BRACKETS, OPENING_B | BRACKET_QUALIFIER],
   ['r', '\\right', 1, BRACKETS, CLOSING_B | BRACKET_QUALIFIER],
   ['m', '\\midd', 2, BRACKETS, BRACKET_QUALIFIER],
@@ -43,16 +47,17 @@ const SYMBOL_TABLE = [
   ['~|', '\\rceil', 3, BRACKETS, CLOSING_B | DEFAULT_B],
 
   // Matrices and layout
-  [['[:', 0, ':]'], ['\\begin{matrix}', 0, '\\end{matrix}'], 1, MATRICES],
+  ['[:', '\\begin{matrix}', 1, MATRICES, OPENING_B | DEFAULT2_B, ':]'],
+  [':]', '\\end{matrix}', 1, MATRICES, CLOSING_B | DEFAULT2_B, '[:'],
   ['&', '&', 1, MATRICES],
   ['//', '\\\\', 1, MATRICES],
-  [['{:', 0, ':}'], ['\\begin{cases}', 0, '\\end{cases}'], 2, MATRICES],
+  ['{:', '\\begin{cases}', 2, MATRICES, OPENING_B | DEFAULT2_B, ':}'],
+  [':}', '\\end{cases}', 2, MATRICES, CLOSING_B | DEFAULT2_B, '{:'],
   [['oset', 0, 1], ['\\overset{', 0, '}{', 1, '}'], 2, MATRICES],
   [['uset', 0, 1], ['\\underset{', 0, '}{', 1, '}'], 2, MATRICES],
   [['obrace', 0], ['\\overbrace{', 0, '}'], 1, MATRICES],
   [['ubrace', 0], ['\\underbrace{', 0, '}'], 1, MATRICES],
-  [['l_', 0], ['\\limits_{', 0, '}'], 3, MATRICES, NOT_INLINE],
-  [['l^', 0], ['\\limits^{', 0, '}'], 3, MATRICES, NOT_INLINE],
+  [['lims', TO_OF_GROUP], ['\\limits', TO_OF_GROUP], 3, MATRICES, NOT_INLINE],
   [['stack', 0], ['\\stackrel{', 0, '}'], 3, MATRICES],
   ['\t', '\\quad', 2, MATRICES],
   ['\t\t', '\\qquad', 2, MATRICES],

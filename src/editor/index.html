@@ -15,8 +15,10 @@
   
   function main() {
     initParser();
-    parseMath(`l[ L' : barK r] = alpha^2 over [x |-> y xx z] + |_ r :/ s _|`);
-    // parseMath(`overr   a`);
+    tokenizeMath(`l[ L' : barK r] = alpha^2 over [x |-> y xx z] + |_ r :/ s _| binom lr0r2 <= R[[x]]`, true);
+    // tokenizeMath(`l. l] ]] r|-> r> ( ) [ 2^x ] over 3`, true);
+    // tokenizeMath(`NN = ZZ \\ {-1, -2, ...} \\; \\qquad \\0a \\left( \\frac{a}{b}`, true);
+    // tokenizeMath(`[: 1 & 0 // 0 & 1:] f(x) = {: 1 & x > 0 // 0 & x <= 0:}`, true);
   }
 
   </script>
