@@ -1,8 +1,8 @@
 // Token groups
 const SPECIAL_CHARS = 0, BRACKETS = 1, MATRICES = 2, RELATIONS = 3, OPERATORS = 4, ARROWS = 5,
-  TEXT = 6, EXPRESSIONS = 7;
+  TEXT = 6, EXPRESSIONS = 7, FUNCTIONS = 8, SYMBOLS = 9;
 const HEADERS = ['Special characters', 'Brackets', 'Matrices and layout', 'Relations', 'Operators',
-  'Arrows', 'Text and accents', 'Fractions, sums, etc.'];
+  'Arrows', 'Text and accents', 'Fractions, sums, etc.', 'Functions', 'Symbols'];
 
 const CLOSING_B = 1; // closing bracket
 const OPENING_B = (1 << 1); // opening bracket
@@ -20,11 +20,17 @@ const NOT_INLINE = (1 << 7); // flag indicating that this command does cause sub
 const MIDDLE_B = (1 << 8); // middle bracket
 const DEFAULT2_B = (1 << 9); // this should be treated like a bracket preceded by \left or \right,
   // but not actually preceded by \left or \right
+const ESC_CHAR = (1 << 10); // escape character
+const STRING_DELIM = (1 << 11); // string delimiter
 
 // [token, latex, priority: 1 important ..., flags, may only be closed / opened with (ignore when
   // used with bracket qualifier!)]
   // token may be an array - but this array may only contain at most one string!
 const SYMBOL_TABLE = [
+
+  // Special characters
+  ['$', '', 1, SPECIAL_CHARS, ESC_CHAR],
+  ['"', '', 1, SPECIAL_CHARS, STRING_DELIM],
 
   // Brackets
   ['(', '(', 1, BRACKETS, OPENING_B | DEFAULT_B],
@@ -60,7 +66,8 @@ const SYMBOL_TABLE = [
   [['obrace', 0], ['\\overbrace{', 0, '}'], 1, MATRICES],
   [['ubrace', 0], ['\\underbrace{', 0, '}'], 1, MATRICES],
   [['lims', TO_OF_GROUP], ['\\limits', TO_OF_GROUP], 3, MATRICES, NOT_INLINE],
-  [['stack', 0], ['\\stackrel{', 0, '}'], 3, MATRICES],
+  [['stack', 0], ['\\substack{', 0, '}'], 3, MATRICES],
+  [['stackrel', 0, 1], ['\\stackrel{', 0, '}{', 1, '}'], 4, MATRICES],
   ['\t', '\\quad', 2, MATRICES],
   ['\t\t', '\\qquad', 2, MATRICES],
   [[0, '^', 1], [0, '^{', 1, '}'], 1, MATRICES, NOT_INLINE],
@@ -69,13 +76,38 @@ const SYMBOL_TABLE = [
   // Relations
   ['<=', '\\leq', 1, RELATIONS],
   ['>=', '\\geq', 1, RELATIONS],
+  ['<<', '\\ll', 3, RELATIONS],
+  ['<<<', '\\lll', 4, RELATIONS],
+  ['>>', '\\gg', 3, RELATIONS],
+  ['>>>', '\\ggg', 4, RELATIONS],
   ['!=', '\\neq', 1, RELATIONS],
   ['==', '\\equiv', 2, RELATIONS],
+  ['!==', '\\not\\equiv', 2, RELATIONS],
   ['~=', '\\cong', 2, RELATIONS],
+  ['!~=', '\\ncong', 3, RELATIONS],
   ['~~', '\\approx', 1, RELATIONS],
+  ['!~~', '\\not\\approx', 1, RELATIONS],
   ['~', '\\sim', 3, RELATIONS],
+  ['!~', '\\nsim', 4, RELATIONS],
   ['in', '\\in', 1, RELATIONS],
   ['!in', '\\notin', 2, RELATIONS],
+  ['sub', '\\subset', 1, RELATIONS],
+  ['!sub', '\\not\\subset', 2, RELATIONS],
+  ['sub=', '\\subseteq', 1, RELATIONS],
+  ['!sub=', '\\nsubseteq', 3, RELATIONS],
+  ['sub!=', '\\subsetneq', 1, RELATIONS],
+  ['sup', '\\supset', 1, RELATIONS],
+  ['!sup', '\\not\\supset', 2, RELATIONS],
+  ['sup=', '\\supseteq', 1, RELATIONS],
+  ['!sup=', '\\nsupseteq', 3, RELATIONS],
+  ['sup!=', '\\supsetneq', 1, RELATIONS],
+  ['prop', '\\propto', 3, RELATIONS],
+  ['-<', '\\prec', 2, RELATIONS],
+  ['-<=', '\\preceq', 2, RELATIONS],
+  ['>-', '\\succ', 2, RELATIONS],
+  ['>-=', '\\succeq', 2, RELATIONS],
+  ['|-', '\\vdash', 3, RELATIONS],
+  ['|=', '\\models', 3, RELATIONS],
 
   // Operators
   ['*', '\\cdot', 1, OPERATORS],
@@ -99,6 +131,8 @@ const SYMBOL_TABLE = [
   ['!exists', '\\nexists', 2, OPERATORS],
   ['and', '\\land', 2, OPERATORS],
   ['or', '\\lor', 2, OPERATORS],
+  ['band', '\\bigwedge', 3, OPERATORS],
+  ['bor', '\\bigvee', 3, OPERATORS],
   ['not', '\\lnot', 2, OPERATORS],
   [['sqrt', 0], ['\\sqrt{', 0, '}'], 1, OPERATORS],
   [['root', 0, 1], ['\\sqrt[', 0, ']{', 1, '}'], 1, OPERATORS],
@@ -112,6 +146,9 @@ const SYMBOL_TABLE = [
   ['bcup+', '\\biguplus', 3, OPERATORS],
   ['cup.', '\\cupdot', 2, OPERATORS],
   ['bcup.', '\\bigcupdot', 3, OPERATORS],
+  ['|><', '\\ltimes', 4, OPERATORS],
+  ['><|', '\\rtimes', 4, OPERATORS],
+  ['|><|', '\\bowtie', 4, OPERATORS],
   [['abs', 0], ['\\left|', 0, '\\right|'], 2, OPERATORS],
   [['norm', 0], ['\\left\\lVert', 0, '\\right\\rVert'], 2, OPERATORS],
   [['floor', 0], ['\\left\\lfloor', 0, '\\right\\rfloor'], 2, OPERATORS],
@@ -122,6 +159,10 @@ const SYMBOL_TABLE = [
   ['|-->', '\\longmapsto', 3, ARROWS],
   ['->', '\\to', 1, ARROWS],
   ['-->', '\\longrightarrow', 2, ARROWS],
+  ['>->', '\\rightarrowtail', 3, ARROWS],
+  ['->>', '\\twoheadrightarrow', 3, ARROWS],
+  ['<-<', '\\leftarrowtail', 3, ARROWS],
+  ['<<-', '\\twoheadleftarrow', 3, ARROWS],
   ['<-', '\\gets', 2, ARROWS],
   ['<--', '\\longleftarrow', 3, ARROWS],
   ['<->', '\\leftrightarrow', 3, ARROWS],
@@ -132,6 +173,18 @@ const SYMBOL_TABLE = [
   ['=>', '\\Rightarrow', 2, ARROWS],
   ['=<', '\\Leftarrow', 2, ARROWS],
   ['<=>', '\\Leftrightarrow', 2, ARROWS],
+  ['uarr', '\\uparrow', 2, ARROWS],
+  ['darr', '\\downarrow', 2, ARROWS],
+  ['upto', '\\nearrow', 2, ARROWS],
+  ['downto', '\\searrow', 2, ARROWS],
+  ['nwarr', '\\nwarrow', 3, ARROWS],
+  ['swarr', '\\swarrow', 3, ARROWS],
+  ['-\'', '\\rightharpoonup', 3, ARROWS],
+  ['\'-', '\\leftharpoonup', 3, ARROWS],
+  ['-,', '\\rightharpoondown', 4, ARROWS],
+  [',-', '\\leftharpoondown', 4, ARROWS],
+  ['\'->', '\\hookrightarrow', 4, ARROWS],
+  ['<-\'', '\\hookleftarrow', 4, ARROWS],
   
   // Text
   [['rm', 0], ['\\mathrm{', 0, '}'], 1, TEXT],
@@ -149,6 +202,7 @@ const SYMBOL_TABLE = [
   [['cal', 0], ['\\mathcal{', 0, '}'], 1, TEXT, SINGLE_LETTER],
   [['fr', 0], ['\\mathfrak{', 0, '}'], 2, TEXT, SINGLE_LETTER],
   [['bold', 0], ['\\boldsymbol{', 0, '}'], 2, TEXT, SINGLE_LETTER],
+  [['script', 0], ['\\mathscr{', 0, '}'], 3, TEXT, SINGLE_LETTER],
   [['hat', 0], ['\\hat{', 0, '}'], 1, TEXT, SINGLE_LETTER],
   [['bar', 0], ['\\bar{', 0, '}'], 2, TEXT, SINGLE_LETTER],
   [['tilde', 0], ['\\tilde{', 0, '}'], 1, TEXT, SINGLE_LETTER],
@@ -157,7 +211,6 @@ const SYMBOL_TABLE = [
   [['ddot', 0], ['\\ddot{', 0, '}'], 2, TEXT, SINGLE_LETTER],
   [['ol', 0], ['\\overline{', 0, '}'], 1, TEXT, SINGLE_LETTER],
   [['ul', 0], ['\\underline{', 0, '}'], 1, TEXT, SINGLE_LETTER],
-  ['ell', '\\ell', 2, TEXT],
   ['\'', '\'', 4, TEXT, NOT_INLINE],
   ['alpha', '\\alpha', 1, TEXT], ['Alpha', '\\Alpha', 1, TEXT], ['beta', '\\beta', 1, TEXT], ['Beta', '\\Beta', 1, TEXT],
   ['gamma', '\\gamma', 1, TEXT], ['Gamma', '\\Gamma', 1, TEXT], ['delta', '\\delta', 1, TEXT], ['Delta', '\\Delta', 1, TEXT],
@@ -180,8 +233,56 @@ const SYMBOL_TABLE = [
   // Special expressions (sums etc.)
   [['sum', TO_OF_GROUP], ['\\sum', TO_OF_GROUP], 1, EXPRESSIONS, NOT_INLINE],
   [['prod', TO_OF_GROUP], ['\\prod', TO_OF_GROUP], 1, EXPRESSIONS, NOT_INLINE],
+  [['coprod', TO_OF_GROUP], ['\\coprod', TO_OF_GROUP], 3, EXPRESSIONS, NOT_INLINE],
   [['int', TO_OF_GROUP], ['\\int', TO_OF_GROUP], 1, EXPRESSIONS, NOT_INLINE],
+  [['oint', TO_OF_GROUP], ['\\oint', TO_OF_GROUP], 3, EXPRESSIONS, NOT_INLINE],
   [[0, 'over', 1], ['\\frac{', 0, '}{', 1, '}'], 1, EXPRESSIONS],
   [[0, 'binom', 1], ['\\binom{', 0, '}{', 1, '}'], 2, EXPRESSIONS],
 
+  // Functions
+  ['lim', '\\lim', 1, FUNCTIONS],
+  ['cos', '\\cos', 1, FUNCTIONS],
+  ['sin', '\\sin', 1, FUNCTIONS],
+  ['tan', '\\tan', 1, FUNCTIONS],
+  ['arccos', '\\arccos', 2, FUNCTIONS],
+  ['arcsin', '\\arcsin', 2, FUNCTIONS],
+  ['arctan', '\\arctan', 2, FUNCTIONS],
+  ['cot', '\\cot', 3, FUNCTIONS],
+  ['arccot', '\\operatorname{arccot}', 3, FUNCTIONS],
+  ['csc', '\\csc', 4, FUNCTIONS],
+  ['arccsc', '\\operatorname{arccsc}', 4, FUNCTIONS],
+  ['sec', '\\sec', 4, FUNCTIONS],
+  ['arcsec', '\\operatorname{arcsec}', 4, FUNCTIONS],
+  ['sinh', '\\sinh', 3, FUNCTIONS],
+  ['cosh', '\\cosh', 3, FUNCTIONS],
+  ['tanh', '\\tanh', 3, FUNCTIONS],
+  ['arsinh', '\\operatorname{arsinh}', 4, FUNCTIONS],
+  ['arcosh', '\\operatorname{arcosh}', 4, FUNCTIONS],
+  ['artanh', '\\operatorname{artanh}', 4, FUNCTIONS],
+
+  // Symbols
+  ['ell', '\\ell', 2, SYMBOLS],
+  ['nabla', '\\nabla', 2, SYMBOLS],
+  ['O/', '\\varnothing', 1, SYMBOLS],
+  ['oo', '\\infty', 1, SYMBOLS],
+  ['aleph', '\\aleph', 4, SYMBOLS],
+  ['part', '\\partial', 1, SYMBOLS],
+  ['...', '\\ldots', 1, SYMBOLS],
+  ['cdots', '\\cdots', 2, SYMBOLS],
+  ['vdots', '\\vdots', 2, SYMBOLS],
+  ['ddots', '\\ddots', 2, SYMBOLS],
+  [':.', '\\therefore', 4, SYMBOLS],
+  [':\'', '\\because', 4, SYMBOLS],
+  ['/_', '\\angle', 3, SYMBOLS],
+  ['frown', '\\frown', 4, SYMBOLS],
+  ['smile', '\\smile', 4, SYMBOLS],
+  ['/_\\', '\\triangle', 2, SYMBOLS],
+  ['square', '\\square', 4, SYMBOLS],
+  ['jmath', '\\jmath', 4, SYMBOLS],
+  ['imath', '\\imath', 4, SYMBOLS],
+  ['wp', '\\wp', 4, SYMBOLS],
+  ['eth', '\\eth', 4, SYMBOLS],
+  ['_|_', '\\perp', 1, SYMBOLS],
+  ['%', '\\%', 4, SYMBOLS],
+  ['#', '\\#', 4, SYMBOLS],
 ];

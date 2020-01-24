@@ -35,6 +35,8 @@
  * @property {number} middleQ Index of middle bracket qualifier
  * @property {number} rightQ Index of right bracket qualifier
  * @property {number} dotBracket Index of the dot bracket
+ * @property {string} escapeChar The escape character
+ * @property {string} stringDelim The string delimiter
  */
 
 /**
@@ -62,6 +64,8 @@
  * @property {boolean} [wSpaceSkip] Whether expression was preceded by whitespace
  * @property {MathExpression} [openingBracket] Will contain opening bracket for bracketed groups
  * @property {MathExpression} [closingBracket] Will contain closing bracket for bracketed groups
+ * @property {boolean} [escChar] Whether the string was preceded by the escape character
+ * @property {boolean} [explicitString] Whether the string was surrounded by string delimiters
  */
 
 /**
@@ -143,6 +147,8 @@ function prepareSymbols() {
       else if ((symTab[i].flags & CLOSING_B) != 0) retObj.rightQ = i;
       else retObj.middleQ = i;
     }
+    if ((symTab[i].flags & ESC_CHAR) != 0) retObj.escapeChar = symTab[i].str;
+    if ((symTab[i].flags & STRING_DELIM) != 0) retObj.stringDelim = symTab[i].str;
     if (symTab[i].str === 'to' || symTab[i].str === 'of') {
       console.warn(`Token used reserved word ${symTab[i].str} for LaTeX ${JSON.stringify(symTab[i].latex)}`);
       retObj.valid = false;
@@ -243,7 +249,16 @@ function tokenizeMath(expr, log = false) {
         adapt(); // update the range to which cTok could belong
         if (minIdx >= symTab.length) break; // no more matches in symbol table
         if (symTab[minIdx].str === cTok) { // full token match
-          if (i + 1 >= expr.length || !( (isAlpha(expr[i]) && isAlpha(expr[i + 1]))
+          if ((symTab[minIdx].flags & ESC_CHAR) != 0) { // escape character
+            return { startIdx: i + 1, endIdx: i + 2 <= expr.length ? i + 2 : i + 1, type: 'string',
+              inline: true, escChar: true };
+          } else if ((symTab[minIdx].flags & STRING_DELIM) != 0) { // string delimiter
+            i++; const start = i; const strDelim = symTab[minIdx].symbol;
+            while (i < expr.length && (i + strDelim.length > expr.length
+              || expr.substr(i, strDelim.length) !== strDelim)) i++;
+            return { startIdx: start, endIdx: i, type: 'string',
+              inline: true, explicitString: true };
+          } else if (i + 1 >= expr.length || !( (isAlpha(expr[i]) && isAlpha(expr[i + 1]))
             || (isNumeric(expr[i]) && isNumeric(expr[i + 1])) ) || (
             (symTab[minIdx].flags & SINGLE_LETTER) != 0 && (i + 1 < expr.length
               && ( (isAlpha(expr[i + 1]) && (i + 2 >= expr.length || !isAlpha(expr[i + 2])))
@@ -294,7 +309,8 @@ function tokenizeMath(expr, log = false) {
     // the last token was a bracket qualifier (-1 if not; otherwise OPENING_B, CLOSING_B or MIDDLE_B)
   while (idx < expr.length) { // as long as there is still something to parse
     const tok = parseToken(idx); // parse next token
-    idx = retObj.endIdx = tok.endIdx; // update index
+    idx = retObj.endIdx = tok.endIdx + (tok.explicitString ? PROCESSED_SYMBOLS.stringDelim.length : 0); // update index
+    if (idx > expr.length) idx = retObj.endIdx = expr.length;
     tok.wSpaceSkip = skippedW;
 
     // Bracket special cases
