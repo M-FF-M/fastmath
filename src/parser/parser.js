@@ -143,6 +143,10 @@ function prepareSymbols() {
       else if ((symTab[i].flags & CLOSING_B) != 0) retObj.rightQ = i;
       else retObj.middleQ = i;
     }
+    if (symTab[i].str === 'to' || symTab[i].str === 'of') {
+      console.warn(`Token used reserved word ${symTab[i].str} for LaTeX ${JSON.stringify(symTab[i].latex)}`);
+      retObj.valid = false;
+    }
   }
   const findIdx = str => { // find a certain token in the symbol table
     let l = 0, r = symTab.length;
@@ -470,10 +474,32 @@ function groupTokens(expr, tokens, log = false) {
   };
 
   // parse tokens
-  let idx = 0; const elems = [], retObj = { startIdx: 0 };
+  let idx = 0, elems = []; const retObj = { startIdx: 0 };
   while (idx < tokGr.length) {
     const group = parseGroup(idx); idx = group.endIdx; elems.push(group.elem);
-    if (group.endIdx < tokGr.length) { // a closing bracket could not be parsed
+    if (idx < tokGr.length) { // a closing bracket could not be parsed
+      // insert dummy opening bracket
+      let openingB;
+      if (tokGr[idx].type === 'token' && !tokGr[idx].qualifierRef
+        && symTab[tokGr[idx].tokenID].correspondingBracket >= 0) {
+        openingB = {
+          startIdx: elems[0].startIdx, endIdx: elems[0].startIdx, bracket: OPENING_B,
+          type: 'token', tokenID: symTab[tokGr[idx].tokenID].correspondingBracket, inline: true,
+        };
+      } else {
+        openingB = {
+          startIdx: elems[0].startIdx, endIdx: elems[0].startIdx, bracket: OPENING_B,
+          type: 'token', tokenID: PROCESSED_SYMBOLS.dotBracket, inline: true,
+          qualifierRef: { startIdx: elems[0].startIdx, endIdx: elems[0].startIdx, type: 'token',
+            tokenID: PROCESSED_SYMBOLS.leftQ, inline: true }
+        };
+      }
+      adaptRet(retObj, elems);
+      elems = [{
+        startIdx: openingB.startIdx, endIdx: tokGr[idx].endIdx, arguments: [retObj.elem],
+        type: 'bracketedGroup', inline: true,
+        openingBracket: openingB, closingBracket: tokGr[idx]
+      }];
       idx++;
     }
   }
@@ -528,12 +554,60 @@ function applyArguments(expr, baseGroup, log = false) {
   if (baseGroup.type === 'bracketedGroup')
     applyArguments(expr, baseGroup.arguments[0]);
   else if (baseGroup.type === 'groupList') {
+
+    // ========== part 1: parse to-of-groups (right to left!) ==========
+    let ofStack = [], toStack = [], ofIdx = -1, toIdx = -1;
+    for (let j = baseGroup.groups.length - 1; j >= 0; j--) {
+      const group = baseGroup.groups[j];
+      if (group.type === 'token' && (symTab[group.tokenID].symbol instanceof Array
+          && symTab[group.tokenID].symbol.length == 2 && symTab[group.tokenID].symbol[1] === TO_OF_GROUP)) {
+        // this token expects a to-of-group
+        const getElem = stack => {
+          if (stack.length == 1) return stack[0];
+          const ret = {
+            startIdx: stack[stack.length - 1].startIdx,
+            endIdx: stack[0].endIdx,
+            groups: [],
+            type: 'groupList',
+            inline: true,
+          };
+          while (stack.length > 0) ret.groups.push(stack.pop());
+          return ret;
+        };
+        group.arguments = [undefined, undefined];
+        if (toIdx == -1 && ofIdx >= 0) { // only one argument
+          if (ofStack.length > 0) { group.arguments[0] = getElem(ofStack); applyArguments(expr, group.arguments[0]); }
+          baseGroup.groups.splice(j + 1, ofIdx - j);
+        } else if (ofIdx == -1 && toIdx >= 0) { // should not be used with to but without of, but parse anyway
+          while (baseGroup.groups.length - 1 > toIdx) ofStack.push(baseGroup.groups.pop());
+          if (toStack.length > 0) { group.arguments[0] = getElem(toStack); applyArguments(expr, group.arguments[0]); }
+          if (ofStack.length > 0) { group.arguments[1] = getElem(ofStack); applyArguments(expr, group.arguments[1]); }
+          baseGroup.groups.splice(j + 1, baseGroup.groups.length - 1 - j);
+        } else if (toIdx >= 0 && ofIdx >= 0) { // both arguments are given
+          if (toStack.length > 0) { group.arguments[0] = getElem(toStack); applyArguments(expr, group.arguments[0]); }
+          if (ofStack.length > 0) { group.arguments[1] = getElem(ofStack); applyArguments(expr, group.arguments[1]); }
+          baseGroup.groups.splice(j + 1, ofIdx - j);
+        }
+        ofIdx = -1; toIdx = -1; ofStack = []; toStack = [];
+      } else if (group.type === 'string' && expr.substring(group.startIdx, group.endIdx) === 'to') {
+        toIdx = j; toStack = [];
+      } else if (group.type === 'string' && expr.substring(group.startIdx, group.endIdx) === 'of') {
+        ofIdx = j; toIdx = -1; ofStack = []; toStack = [];
+      } else {
+        if (toIdx >= 0) toStack.push(group);
+        else if (ofIdx >= 0) ofStack.push(group);
+      }
+    }
+
+    // ========== part 2: apply standard arguments ==========
     const newGroupList = [];
-    for (let j = 0; j < baseGroup.groups.length; j++) {
+    for (let j = 0; j < baseGroup.groups.length; j++) { // iterate through all group elements
       const group = baseGroup.groups[j];
       if (group.type === 'token' && !(group.arguments instanceof Array && group.arguments.length > 0)) {
+        // if the element is a token expecting arguments
         const tok = symTab[group.tokenID].symbol; let beforeCnt = 0, afterCnt = 0, bef = true;
         if (tok instanceof Array) {
+          // determine number of expected arguments before and after token keyword
           for (let i = 0; i < tok.length; i++) {
             if (typeof tok[i] === 'string') bef = false;
             else {
@@ -544,42 +618,59 @@ function applyArguments(expr, baseGroup, log = false) {
         }
         const beforeArgs = [];
         while (beforeCnt > 0) {
+          // extract arguments before keyword from groups which were already parsed
           if (newGroupList.length > 0) beforeArgs.push(newGroupList.pop());
           else beforeArgs.push(emptyGroup(group.endIdx));
           beforeCnt--;
         }
         const afterArgs = [];
         while (afterCnt > 0) {
+          // extract arguments after keyword from groups which follow
           if (baseGroup.groups.length - j - 1 > 0) {
             applyArguments(expr, baseGroup.groups[j + 1]);
             afterArgs.push(baseGroup.groups.splice(j + 1, 1)[0]);
           } else afterArgs.push(emptyGroup(group.endIdx));
           afterCnt--;
         }
-        if (beforeArgs.length + afterArgs.length > 0) {
+        if (beforeArgs.length + afterArgs.length > 0) { // adapt .arguments array
           group.arguments = [];
           while (beforeArgs.length > 0) group.arguments.push(beforeArgs.pop());
           for (let i = 0; i < afterArgs.length; i++) group.arguments.push(afterArgs[i]);
         }
       } else
-        applyArguments(expr, group);
-      newGroupList.push(group);
+        applyArguments(expr, group); // this token / group doesn't expect arguments; applyArguments recursively
+      newGroupList.push(group); // add adapted group to group list
     }
     baseGroup.groups = newGroupList;
-  } else if (baseGroup.type === 'string' || baseGroup.type === 'latex')
-    return;
-  else if (baseGroup.type === 'token') {
-    if (baseGroup.arguments instanceof Array && baseGroup.arguments.length > 0) return;
-    const tok = symTab[baseGroup.tokenID].symbol; let cnt = 0;
-    if (tok instanceof Array) {
-      for (let i = 0; i < tok.length; i++) {
-        if (typeof tok[i] === 'number') cnt++;
+    for (let j = 0; j <  baseGroup.groups.length; j++) { // check whether the resulting group is inline
+      if (!baseGroup.groups[j].inline) {
+        baseGroup.inline = false;
+        break;
       }
     }
-    if (cnt > 0) {
-      baseGroup.arguments = [];
-      for (let i = 0; i < cnt; i++)
-        baseGroup.arguments.push(emptyGroup(baseGroup.endIdx));
+
+  } else if (baseGroup.type === 'string' || baseGroup.type === 'latex') {
+    // nothing to do for strings or direct LaTeX commands
+  } else if (baseGroup.type === 'token') {
+    // token, but not as part of a groupList => no arguments available on this level => fill with empty arguments
+    if (baseGroup.arguments instanceof Array && baseGroup.arguments.length > 0) {
+      // nothing to do if agruments already set
+    } else if (symTab[baseGroup.tokenID].symbol instanceof Array
+      && symTab[baseGroup.tokenID].symbol.length == 2 && symTab[baseGroup.tokenID].symbol[1] === TO_OF_GROUP) {
+      baseGroup.arguments = [undefined, undefined];
+      // set arguments to undefined for to-of-group
+    } else {
+      const tok = symTab[baseGroup.tokenID].symbol; let cnt = 0;
+      if (tok instanceof Array) {
+        for (let i = 0; i < tok.length; i++) {
+          if (typeof tok[i] === 'number') cnt++;
+        }
+      }
+      if (cnt > 0) {
+        baseGroup.arguments = [];
+        for (let i = 0; i < cnt; i++)
+          baseGroup.arguments.push(emptyGroup(baseGroup.endIdx));
+      }
     }
   }
 
@@ -607,7 +698,15 @@ function applyArguments(expr, baseGroup, log = false) {
           let ret = '';
           for (let i = 0; i < sym.length; i++) {
             if (typeof sym[i] === 'string') ret += sym[i];
-            else ret += printElem(el.arguments[ sym[i] ]);
+            else {
+              if (sym[i] == TO_OF_GROUP) {
+                if (el.arguments[0])
+                  ret += '_{' + printElem(el.arguments[0]) + '}';
+                if (el.arguments[1])
+                  ret += '^{' + printElem(el.arguments[1]) + '}';
+              } else
+                ret += printElem(el.arguments[ sym[i] ]);
+            }
           }
           return ret;
         } else
@@ -631,6 +730,7 @@ function generateLatex(expr, baseGroup, noGroupingReq = false) {
   const symTab = PROCESSED_SYMBOLS.symbols;
   const isAlpha = c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
   const isNumeric = c => (c >= '0' && c <= '9');
+  // safely join two strings (in particular, letters should be separated by space if they belong to different tokens)
   const safeJoin = (a, b) => {
     if (a.length > 0 && b.length > 0) {
       if ((isAlpha(a[a.length - 1]) && isAlpha(b[0]))
@@ -641,48 +741,75 @@ function generateLatex(expr, baseGroup, noGroupingReq = false) {
     return a;
   };
 
-  if (baseGroup.type === 'bracketedGroup')
+  if (baseGroup.type === 'bracketedGroup') // just print brackets and group content
     return safeJoin(safeJoin(generateLatex(expr, baseGroup.openingBracket, noGroupingReq),
       generateLatex(expr, baseGroup.arguments[0], true)), generateLatex(expr, baseGroup.closingBracket, noGroupingReq));
   else if (baseGroup.type === 'groupList') {
     let ret = '';
-    for (let i = 0; i < baseGroup.groups.length; i++)
+    for (let i = 0; i < baseGroup.groups.length; i++) // print all group elements in order
       ret = safeJoin(ret, generateLatex(expr, baseGroup.groups[i]));
     return ret;
-  } else if (baseGroup.type === 'string' || baseGroup.type === 'latex')
+  } else if (baseGroup.type === 'string' || baseGroup.type === 'latex') // simply print original string
     return expr.substring(baseGroup.startIdx, baseGroup.endIdx);
   else if (baseGroup.type === 'token') {
     let sym = symTab[baseGroup.tokenID].latex; let str = '';
-    if (typeof sym === 'function') {
+    if (typeof sym === 'function') { // LaTeX code depends on arguments; run function with args to get LaTeX code
       const argStrs = [];
       for (let i = 0; baseGroup.arguments instanceof Array && i < baseGroup.arguments.length; i++)
         argStrs[i] = expr.substring(baseGroup.arguments[i].startIdx, baseGroup.arguments[i].endIdx);
       sym = sym(...argStrs);
     }
-    if (sym instanceof Array) {
+    if (sym instanceof Array) { // token with arguments
       let ret = '';
-      let nGrReq = true;
-      if (sym.length == 3 && sym[0] == 0 && (sym[1] === '^' || sym[1] === '_') && sym[2] == 1) {
+      let nGrReq = true, manualBrAdd = false; // nGrReq: no grouping required, manualBrAdd: manually add brackets
+      if (sym.length == 4 && sym[0] == 0 && (sym[1] === '^{' || sym[1] === '_{') && sym[2] == 1 && sym[3] == '}') {
         if (!baseGroup.arguments[0].inline)
+          manualBrAdd = true;
+        else if (baseGroup.arguments[0].type === 'bracketedGroup' && !baseGroup.arguments[0].arguments[0].inline)
           nGrReq = false;
       }
-      for (let i = 0; i < sym.length; i++) {
+      for (let i = 0; i < sym.length; i++) { // create LaTeX code by inserting parsed arguments
         if (typeof sym[i] === 'string') ret = safeJoin(ret, sym[i]);
-        else ret = safeJoin(ret, generateLatex(expr, baseGroup.arguments[ sym[i] ], nGrReq));
+        else {
+          if (sym[i] == TO_OF_GROUP) {
+            if (baseGroup.arguments[0])
+              ret = safeJoin(ret, '_{' + generateLatex(expr, baseGroup.arguments[0], true) + '}');
+            if (baseGroup.arguments[1])
+              ret = safeJoin(ret, '^{' + generateLatex(expr, baseGroup.arguments[1], true) + '}');
+          } else {
+            const opBr = manualBrAdd && sym[i] == 0 ? '{' : '';
+            const clBr = manualBrAdd && sym[i] == 0 ? '}' : '';
+            ret = safeJoin(ret, opBr + generateLatex(expr, baseGroup.arguments[ sym[i] ], nGrReq) + clBr);
+          }
+        }
       }
       str = ret;
     } else
       str = sym;
-    if (typeof baseGroup.bracket === 'number') {
+    if (typeof baseGroup.bracket === 'number') { // special bracket cases
       if (!baseGroup.qualifierRef && (symTab[baseGroup.tokenID].flags & GROUPING_B) != 0) {
+        // grouping bracket case
         if ((symTab[baseGroup.tokenID].flags & OPENING_B) != 0) str = '{';
         else str = '}';
         if (noGroupingReq) str = '';
-      } else if (baseGroup.qualifierRef) {
+      } else if (baseGroup.qualifierRef) { // possibly add bracket qualifier
         const id = baseGroup.qualifierRef.tokenID;
         str = safeJoin(symTab[id].latex, str);
       }
     }
     return str;
   }
+}
+
+/**
+ * Generate LaTeX code from a math expression given as a string
+ * @param {string} expr The math expression as a string
+ * @param {boolean} [log] Whether to log the result in the console
+ * @return {string} The corresponding latex code
+ */
+function parseMath(expr, log = false) {
+  const tok = tokenizeMath(expr, log);
+  const grp = groupTokens(expr, tok, log);
+  const gra = applyArguments(expr, grp, log);
+  return generateLatex(expr, gra);
 }

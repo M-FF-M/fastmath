@@ -13,6 +13,7 @@ const BRACKET_QUALIFIER = (1 << 4); // this token can precede a bracket to speci
 const SINGLE_LETTER = (1 << 5); // this token can take single-letter arguments which do not require
   // a space or bracket between the token and the argument
 const TO_OF_GROUP = (1 << 6); // special ... to ... of structure (LaTeX equivalent: _{...}^{...})
+  // only allowed for tokens with the to-of-group as only argument
 const NOT_INLINE = (1 << 7); // flag indicating that this command does cause sub- or superscripts,
   // or, in general, that the parsed command needs to be grouped in LaTeX code when followed by
   // sub- or superscripts (it will anyway be grouped if it itself appears as a sub- or superscript)
@@ -22,6 +23,7 @@ const DEFAULT2_B = (1 << 9); // this should be treated like a bracket preceded b
 
 // [token, latex, priority: 1 important ..., flags, may only be closed / opened with (ignore when
   // used with bracket qualifier!)]
+  // token may be an array - but this array may only contain at most one string!
 const SYMBOL_TABLE = [
 
   // Brackets
@@ -143,7 +145,7 @@ const SYMBOL_TABLE = [
   ['QQ', '\\mathbb{Q}', 1, TEXT],
   ['RR', '\\mathbb{R}', 1, TEXT],
   ['ZZ', '\\mathbb{Z}', 1, TEXT],
-  [['bb', 0], (...args) => args[0].find(/^(0-9)+$/) != -1 ? ['\\mathbbm{', 0, '}'] : ['\\mathbb{', 0, '}'], 1, TEXT, SINGLE_LETTER],
+  [['bb', 0], (...args) => (typeof args[0] === 'string' && args[0].search(/^[0-9]+$/) != -1) ? ['\\mathbbm{', 0, '}'] : ['\\mathbb{', 0, '}'], 1, TEXT, SINGLE_LETTER],
   [['cal', 0], ['\\mathcal{', 0, '}'], 1, TEXT, SINGLE_LETTER],
   [['fr', 0], ['\\mathfrak{', 0, '}'], 2, TEXT, SINGLE_LETTER],
   [['bold', 0], ['\\boldsymbol{', 0, '}'], 2, TEXT, SINGLE_LETTER],

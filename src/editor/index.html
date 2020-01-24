@@ -7,28 +7,82 @@
   <meta name="description" content="Fastmath Editor">
   <meta name="author" content="Fabian Michel">
 
-  <link rel="shortcut icon" href="XXX.ico">
-  <link rel="stylesheet" href="XXX.css">
+  <!--<link rel="shortcut icon" href="XXX.ico">
+  <link rel="stylesheet" href="XXX.css">-->
   <script src="../parser/symbols.js"></script>
   <script src="../parser/parser.js"></script>
   <script>
-  
+
+  function escapeHtml(unsafe) {
+    return unsafe.replace(/&/gm, "&amp;").replace(/</gm, "&lt;").replace(/>/gm, "&gt;")
+      .replace(/"/gm, "&quot;").replace(/'/gm, "&#039;").replace(/\r?\n/gm, "<br />");
+  }
+
   function main() {
     initParser();
-    const mathStr = `l[ L' : barK r] = alpha^2 over [x |-> y xx z] + |_ r :/ s _| binom lr0r2 <= R[[x]]`;
+    document.getElementById('editor-textarea').addEventListener('input', inputChange);
+    // const mathStr = `{ z m| z } \\ [[ x r] ] + {: 1 & 0 ) + ( a * b`;
+    // const mathStr = `(sum i = 0 to n^2 of i = n!) * (sum z in ZZ of z = n) * (sum x * y = z) * (sum k = l to n) * (sum lims n -> 0 to k^2 of x)`;
+    // const mathStr = `l[ L' : barK r] = alpha^2 over [x |-> y xx z] + |_ r :/ s _| binom lr0r2 <= R[[x]] < 5 !in { x in ZZ m| x > 7 }`;
     // const mathStr = `l. l] ]] r|-> r> ( ) [ 2^x ] over 3`;
     // const mathStr = `NN = ZZ \\ {-1, -2, ...} \\; \\qquad \\0a \\left( \\frac{a}{b}`;
     // const mathStr = `[: 1 & 0 // 0 & 1:] f(x) = {: 1 & x > 0 // 0 & x <= 0:}`;
-    const tok = tokenizeMath(mathStr, true);
-    const grp = groupTokens(mathStr, tok, true);
-    const gra = applyArguments(mathStr, grp, true);
-    console.log(generateLatex(mathStr, gra));
+    // console.log(parseMath(mathStr));
+  }
+
+  function inputChange() {
+    const str = document.getElementById('editor-textarea').value;
+    const latex = parseMath(str);
+    document.getElementById('result-output').innerHTML = escapeHtml(latex);
   }
 
   </script>
+  <style type="text/css">
+
+    #main-content {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+    }
+
+    #edit {
+      display: inline-block;
+      width: 50%;
+      background-color: dimgray;
+    }
+
+    #result {
+      display: inline-block;
+      min-height: 5em;
+      width: 50%;
+      background-color: antiquewhite;
+    }
+
+    #editor-textarea {
+      background-color: rgba(255, 255, 255, 0.9);
+      width: 90%;
+      min-height: 10em;
+      margin: 1em;
+      border: 1px solid rgba(0, 0, 0, 0.7);
+    }
+
+    #result-output {
+      font-family: monospace;
+    }
+
+  </style>
 </head>
 
 <body onLoad="main();">
+
+  <div id="main-content">
+    <div id="edit">
+      <textarea id="editor-textarea"></textarea>
+    </div><div id="result">
+      <div id="result-rendered"></div>
+      <div id="result-output"></div>
+    </div>
+  </div>
 
 </body>
 </html>
