@@ -34,6 +34,7 @@
  * @property {number} leftQ Index of left bracket qualifier
  * @property {number} middleQ Index of middle bracket qualifier
  * @property {number} rightQ Index of right bracket qualifier
+ * @property {number} dotBracket Index of the dot bracket
  */
 
 /**
@@ -45,7 +46,7 @@
  * @property {MathExpression[]} [groups] A list containing all subgroups (in correct order)
  * @property {string} type The type of this expression. Can be: groupList (this object contains
  * a list of subgroups), latex (this object represents a direct LaTeX command), token (this
- * object represents a token from the symbol table), or string (none of these)
+ * object represents a token from the symbol table), string (none of these), or bracketedGroup
  * @property {boolean} inline Whether the represented math structure is single-line, i.e. does
  * not contain sub- or superscripts. Used to determine whether LaTeX grouping parentheses should
  * be used.
@@ -59,6 +60,8 @@
  * if this bracket was qualified as closing, opening or middle
  * @property {MathExpression} [qualifierRef] For brackets: reference to the qualifier
  * @property {boolean} [wSpaceSkip] Whether expression was preceded by whitespace
+ * @property {MathExpression} [openingBracket] Will contain opening bracket for bracketed groups
+ * @property {MathExpression} [closingBracket] Will contain closing bracket for bracketed groups
  */
 
 /**
@@ -134,6 +137,7 @@ function prepareSymbols() {
       flags: (typeof symTab[i][4] === 'number' ? symTab[i][4] : 0),
       correspondingBracket: (typeof symTab[i][5] === 'string' ? symTab[i][5] : -1),
     };
+    if (symTab[i].type == BRACKETS && symTab[i].latex === '.') retObj.dotBracket = i;
     if ((symTab[i].flags & BRACKET_QUALIFIER) != 0) {
       if ((symTab[i].flags & OPENING_B) != 0) retObj.leftQ = i;
       else if ((symTab[i].flags & CLOSING_B) != 0) retObj.rightQ = i;
@@ -155,7 +159,7 @@ function prepareSymbols() {
   }
   retObj.symbols = symTab;
   if ((typeof retObj.leftQ !== 'number') || (typeof retObj.rightQ !== 'number')
-    || (typeof retObj.middleQ !== 'number'))
+    || (typeof retObj.middleQ !== 'number') || (typeof retObj.dotBracket !== 'number'))
     retObj.valid = false;
   return retObj;
 }
@@ -351,14 +355,334 @@ function tokenizeMath(expr, log = false) {
     console.log(res);
   }
 
-  return groups;
+  retObj.groups = groups;
+  return retObj;
 }
 
 /**
  * Group a tokenized math expression according to grouping rules
+ * @param {string} expr The original expression as a string
  * @param {MathExpression} tokens A tokenized expression (returned by tokenizeMath)
  * @param {boolean} [log] Whether to log the result in the console
  * @return {MathExpression} The grouped tokens
  */
-function groupTokens(tokens, log = false) {
+function groupTokens(expr, tokens, log = false) {
+  const tokGr = tokens.groups;
+  const symTab = PROCESSED_SYMBOLS.symbols;
+
+  // returns an empty group
+  const emptyGroup = idx => {
+    return {
+      startIdx: idx,
+      endIdx: idx,
+      groups: [],
+      type: 'groupList',
+      inline: true,
+    };
+  };
+
+  // adapt the return object: elems contains a list of parsed groups
+  const adaptRet = (retObj, elems) => {
+    if (elems.length == 0)
+      retObj.elem = emptyGroup(0);
+    else if (elems.length == 1)
+      retObj.elem = elems[0];
+    else
+      retObj.elem = {
+        startIdx: elems[0].startIdx,
+        endIdx: elems[elems.length - 1].endIdx,
+        groups: elems,
+        type: 'groupList',
+        inline: true,
+      };
+  }
+
+  // simply parse a group
+  const parseGroup = i => {
+    let startIdx = i, retObj = { elem: null, startIdx, endIdx: startIdx }, elems = [];
+    while (i < tokGr.length) {
+      const group = parseWhitespaceGroup(i);
+      if (i == group.endIdx) break;
+      i = group.endIdx;
+      elems.push(group.elem);
+    }
+    adaptRet(retObj, elems); retObj.endIdx = i;
+    return retObj;
+  };
+
+  // parse a group which is not separated by whitespace
+  const parseWhitespaceGroup = i => {
+    let startIdx = i, retObj = { elem: null, startIdx, endIdx: startIdx };
+    let elems = [];
+    do {
+      if (typeof tokGr[i].bracket === 'number') {
+        if (tokGr[i].bracket == OPENING_B) { // opening bracket: parse subgroup
+          let openingB = tokGr[i]; i++;
+          const group = (i < tokGr.length) ? parseGroup(i) : {
+            elem: emptyGroup(tokGr[i - 1].endIdx), startIdx: i, endIdx: i
+          };
+          i = group.endIdx; let closingB;
+          // if i < tokGr.length, then tokGr[i] will be a closing bracket (otherwise, parsing of
+          // the group would have continued)
+          if (i >= tokGr.length || (tokGr[i].type === 'token' && !tokGr[i].qualifierRef
+            && symTab[tokGr[i].tokenID].correspondingBracket >= 0
+            && (openingB.type !== 'token'
+              || symTab[tokGr[i].tokenID].correspondingBracket != openingB.tokenID)) ||
+            (openingB.type === 'token' && !openingB.qualifierRef
+            && symTab[openingB.tokenID].correspondingBracket >= 0
+            && (tokGr[i].type !== 'token'
+              || symTab[openingB.tokenID].correspondingBracket != tokGr[i].tokenID))) {
+            // in this case, the bracket is not closed correctly; insert dummy closing bracket
+            closingB = {
+              startIdx: group.elem.endIdx, endIdx: group.elem.endIdx, bracket: CLOSING_B,
+              type: 'token', tokenID: PROCESSED_SYMBOLS.dotBracket, inline: true,
+              qualifierRef: { startIdx: group.elem.endIdx, endIdx: group.elem.endIdx, type: 'token',
+                tokenID: PROCESSED_SYMBOLS.rightQ, inline: true }
+            };
+            if (openingB.type === 'token' && !openingB.qualifierRef
+              && symTab[openingB.tokenID].correspondingBracket >= 0) {
+              closingB = {
+                startIdx: group.elem.endIdx, endIdx: group.elem.endIdx, bracket: CLOSING_B,
+                type: 'token', tokenID: symTab[openingB.tokenID].correspondingBracket, inline: true,
+              };
+            }
+          } else {
+            // in this case, the bracket is closed correctly
+            closingB = tokGr[i];
+            i++;
+          }
+          elems.push({
+            startIdx: openingB.startIdx, endIdx: closingB.endIdx, arguments: [group.elem],
+            type: 'bracketedGroup', inline: true,
+            openingBracket: openingB, closingBracket: closingB
+          });
+          continue;
+        } else if (tokGr[i].bracket == CLOSING_B) { // closing bracket: stop subgroup parsing
+          adaptRet(retObj, elems); retObj.endIdx = i;
+          return retObj;
+        }
+      }
+      elems.push(tokGr[i]);
+      i++;
+    } while (i < tokGr.length && !tokGr[i].wSpaceSkip)
+    adaptRet(retObj, elems); retObj.endIdx = i;
+    return retObj;
+  };
+
+  // parse tokens
+  let idx = 0; const elems = [], retObj = { startIdx: 0 };
+  while (idx < tokGr.length) {
+    const group = parseGroup(idx); idx = group.endIdx; elems.push(group.elem);
+    if (group.endIdx < tokGr.length) { // a closing bracket could not be parsed
+      idx++;
+    }
+  }
+  adaptRet(retObj, elems);
+
+  if (log) {
+    console.log(`groupTokens(${expr})`);
+    const printElem = el => {
+      if (el.type === 'bracketedGroup')
+        return [`[ ${printElem(el.arguments[0])[0]} ]`, true];
+      else if (el.type === 'groupList') {
+        let strs = [], multilevel = false;
+        for (let i = 0; i < el.groups.length; i++) {
+          const [str, multi] = printElem(el.groups[i]);
+          strs.push(str); multilevel = multilevel || multi;
+        }
+        return [multilevel ? `( ${strs.join(' )( ')} )` : strs.join(', '), true];
+      } else if (el.type === 'string' || el.type === 'latex')
+        return [expr.substring(el.startIdx, el.endIdx), false];
+      else if (el.type === 'token')
+        return [symTab[el.tokenID].str, false];
+    };
+    console.log(printElem(retObj.elem)[0]);
+  }
+
+  return retObj.elem;
+}
+
+/**
+ * Apply the arguments to tokens requiring them
+ * @param {string} expr The original expression as a string
+ * @param {MathExpression} baseGroup The global expression object (as returned by groupTokens)
+ * @param {boolean} [log] Whether to log the result in the console
+ * @return {MathExpression} The new expression with arguments correctly applied
+ */
+function applyArguments(expr, baseGroup, log = false) {
+  // TODO: to of group!
+  const symTab = PROCESSED_SYMBOLS.symbols;
+
+  // returns an empty group
+  const emptyGroup = idx => {
+    return {
+      startIdx: idx,
+      endIdx: idx,
+      groups: [],
+      type: 'groupList',
+      inline: true,
+    };
+  };
+
+  // apply arguments
+  if (baseGroup.type === 'bracketedGroup')
+    applyArguments(expr, baseGroup.arguments[0]);
+  else if (baseGroup.type === 'groupList') {
+    const newGroupList = [];
+    for (let j = 0; j < baseGroup.groups.length; j++) {
+      const group = baseGroup.groups[j];
+      if (group.type === 'token' && !(group.arguments instanceof Array && group.arguments.length > 0)) {
+        const tok = symTab[group.tokenID].symbol; let beforeCnt = 0, afterCnt = 0, bef = true;
+        if (tok instanceof Array) {
+          for (let i = 0; i < tok.length; i++) {
+            if (typeof tok[i] === 'string') bef = false;
+            else {
+              if (bef) beforeCnt++;
+              else afterCnt++;
+            }
+          }
+        }
+        const beforeArgs = [];
+        while (beforeCnt > 0) {
+          if (newGroupList.length > 0) beforeArgs.push(newGroupList.pop());
+          else beforeArgs.push(emptyGroup(group.endIdx));
+          beforeCnt--;
+        }
+        const afterArgs = [];
+        while (afterCnt > 0) {
+          if (baseGroup.groups.length - j - 1 > 0) {
+            applyArguments(expr, baseGroup.groups[j + 1]);
+            afterArgs.push(baseGroup.groups.splice(j + 1, 1)[0]);
+          } else afterArgs.push(emptyGroup(group.endIdx));
+          afterCnt--;
+        }
+        if (beforeArgs.length + afterArgs.length > 0) {
+          group.arguments = [];
+          while (beforeArgs.length > 0) group.arguments.push(beforeArgs.pop());
+          for (let i = 0; i < afterArgs.length; i++) group.arguments.push(afterArgs[i]);
+        }
+      } else
+        applyArguments(expr, group);
+      newGroupList.push(group);
+    }
+    baseGroup.groups = newGroupList;
+  } else if (baseGroup.type === 'string' || baseGroup.type === 'latex')
+    return;
+  else if (baseGroup.type === 'token') {
+    if (baseGroup.arguments instanceof Array && baseGroup.arguments.length > 0) return;
+    const tok = symTab[baseGroup.tokenID].symbol; let cnt = 0;
+    if (tok instanceof Array) {
+      for (let i = 0; i < tok.length; i++) {
+        if (typeof tok[i] === 'number') cnt++;
+      }
+    }
+    if (cnt > 0) {
+      baseGroup.arguments = [];
+      for (let i = 0; i < cnt; i++)
+        baseGroup.arguments.push(emptyGroup(baseGroup.endIdx));
+    }
+  }
+
+  if (log) {
+    console.log(`applyArguments(${expr})`);
+    const printElem = el => {
+      if (el.type === 'bracketedGroup')
+        return `${printElem(el.openingBracket)} ${printElem(el.arguments[0])} ${printElem(el.closingBracket)}`;
+      else if (el.type === 'groupList') {
+        let strs = [];
+        for (let i = 0; i < el.groups.length; i++)
+          strs.push(printElem(el.groups[i]));
+        return strs.join(' ');
+      } else if (el.type === 'string' || el.type === 'latex')
+        return expr.substring(el.startIdx, el.endIdx);
+      else if (el.type === 'token') {
+        let sym = symTab[el.tokenID].latex;
+        if (typeof sym === 'function') {
+          const argStrs = [];
+          for (let i = 0; el.arguments instanceof Array && i < el.arguments.length; i++)
+            argStrs[i] = expr.substring(el.arguments[i].startIdx, el.arguments[i].endIdx);
+          sym = sym(...argStrs);
+        }
+        if (sym instanceof Array) {
+          let ret = '';
+          for (let i = 0; i < sym.length; i++) {
+            if (typeof sym[i] === 'string') ret += sym[i];
+            else ret += printElem(el.arguments[ sym[i] ]);
+          }
+          return ret;
+        } else
+          return sym;
+      }
+    };
+    console.log(printElem(baseGroup));
+  }
+
+  return baseGroup;
+}
+
+/**
+ * Generate the LaTeX code
+ * @param {string} expr The original expression as a string
+ * @param {MathExpression} baseGroup The global expression object (as returned by applyArguments)
+ * @param {boolean} [noGroupingReq] Whether grouping is necessary for top level element
+ * @return {string} The corresponding latex code
+ */
+function generateLatex(expr, baseGroup, noGroupingReq = false) {
+  const symTab = PROCESSED_SYMBOLS.symbols;
+  const isAlpha = c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+  const isNumeric = c => (c >= '0' && c <= '9');
+  const safeJoin = (a, b) => {
+    if (a.length > 0 && b.length > 0) {
+      if ((isAlpha(a[a.length - 1]) && isAlpha(b[0]))
+        || (isNumeric(a[a.length - 1]) && isNumeric(b[0])))
+        a += ' ';
+    }
+    a += b;
+    return a;
+  };
+
+  if (baseGroup.type === 'bracketedGroup')
+    return safeJoin(safeJoin(generateLatex(expr, baseGroup.openingBracket, noGroupingReq),
+      generateLatex(expr, baseGroup.arguments[0], true)), generateLatex(expr, baseGroup.closingBracket, noGroupingReq));
+  else if (baseGroup.type === 'groupList') {
+    let ret = '';
+    for (let i = 0; i < baseGroup.groups.length; i++)
+      ret = safeJoin(ret, generateLatex(expr, baseGroup.groups[i]));
+    return ret;
+  } else if (baseGroup.type === 'string' || baseGroup.type === 'latex')
+    return expr.substring(baseGroup.startIdx, baseGroup.endIdx);
+  else if (baseGroup.type === 'token') {
+    let sym = symTab[baseGroup.tokenID].latex; let str = '';
+    if (typeof sym === 'function') {
+      const argStrs = [];
+      for (let i = 0; baseGroup.arguments instanceof Array && i < baseGroup.arguments.length; i++)
+        argStrs[i] = expr.substring(baseGroup.arguments[i].startIdx, baseGroup.arguments[i].endIdx);
+      sym = sym(...argStrs);
+    }
+    if (sym instanceof Array) {
+      let ret = '';
+      let nGrReq = true;
+      if (sym.length == 3 && sym[0] == 0 && (sym[1] === '^' || sym[1] === '_') && sym[2] == 1) {
+        if (!baseGroup.arguments[0].inline)
+          nGrReq = false;
+      }
+      for (let i = 0; i < sym.length; i++) {
+        if (typeof sym[i] === 'string') ret = safeJoin(ret, sym[i]);
+        else ret = safeJoin(ret, generateLatex(expr, baseGroup.arguments[ sym[i] ], nGrReq));
+      }
+      str = ret;
+    } else
+      str = sym;
+    if (typeof baseGroup.bracket === 'number') {
+      if (!baseGroup.qualifierRef && (symTab[baseGroup.tokenID].flags & GROUPING_B) != 0) {
+        if ((symTab[baseGroup.tokenID].flags & OPENING_B) != 0) str = '{';
+        else str = '}';
+        if (noGroupingReq) str = '';
+      } else if (baseGroup.qualifierRef) {
+        const id = baseGroup.qualifierRef.tokenID;
+        str = safeJoin(symTab[id].latex, str);
+      }
+    }
+    return str;
+  }
 }
