@@ -149,7 +149,7 @@ function prepareSymbols() {
     }
     if ((symTab[i].flags & ESC_CHAR) != 0) retObj.escapeChar = symTab[i].str;
     if ((symTab[i].flags & STRING_DELIM) != 0) retObj.stringDelim = symTab[i].str;
-    if (symTab[i].str === 'to' || symTab[i].str === 'of') {
+    if (symTab[i].str === TO_OF_TO_STR || symTab[i].str === TO_OF_OF_STR) {
       console.warn(`Token used reserved word ${symTab[i].str} for LaTeX ${JSON.stringify(symTab[i].latex)}`);
       retObj.valid = false;
     }
@@ -605,9 +605,9 @@ function applyArguments(expr, baseGroup, log = false) {
           baseGroup.groups.splice(j + 1, ofIdx - j);
         }
         ofIdx = -1; toIdx = -1; ofStack = []; toStack = [];
-      } else if (group.type === 'string' && expr.substring(group.startIdx, group.endIdx) === 'to') {
+      } else if (group.type === 'string' && expr.substring(group.startIdx, group.endIdx) === TO_OF_TO_STR) {
         toIdx = j; toStack = [];
-      } else if (group.type === 'string' && expr.substring(group.startIdx, group.endIdx) === 'of') {
+      } else if (group.type === 'string' && expr.substring(group.startIdx, group.endIdx) === TO_OF_OF_STR) {
         ofIdx = j; toIdx = -1; ofStack = []; toStack = [];
       } else {
         if (toIdx >= 0) toStack.push(group);
@@ -739,10 +739,11 @@ function applyArguments(expr, baseGroup, log = false) {
  * Generate the LaTeX code
  * @param {string} expr The original expression as a string
  * @param {MathExpression} baseGroup The global expression object (as returned by applyArguments)
+ * @param {boolean} [insertSpaces] Whether to insert spaces for better readability
  * @param {boolean} [noGroupingReq] Whether grouping is necessary for top level element
  * @return {string} The corresponding latex code
  */
-function generateLatex(expr, baseGroup, noGroupingReq = false) {
+function generateLatex(expr, baseGroup, insertSpaces = false, noGroupingReq = false) {
   const symTab = PROCESSED_SYMBOLS.symbols;
   const isAlpha = c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
   const isNumeric = c => (c >= '0' && c <= '9');
@@ -757,17 +758,26 @@ function generateLatex(expr, baseGroup, noGroupingReq = false) {
     return a;
   };
 
-  if (baseGroup.type === 'bracketedGroup') // just print brackets and group content
-    return safeJoin(safeJoin(generateLatex(expr, baseGroup.openingBracket, noGroupingReq),
-      generateLatex(expr, baseGroup.arguments[0], true)), generateLatex(expr, baseGroup.closingBracket, noGroupingReq));
-  else if (baseGroup.type === 'groupList') {
+  if (baseGroup.type === 'bracketedGroup') { // just print brackets and group content
+    const middleStr = generateLatex(expr, baseGroup.arguments[0], insertSpaces, true);
+    const sp = insertSpaces && middleStr.length >= 20 ? ' ' : '';
+    return safeJoin(safeJoin(generateLatex(expr, baseGroup.openingBracket, insertSpaces, noGroupingReq) + sp,
+      middleStr), sp + generateLatex(expr, baseGroup.closingBracket, insertSpaces, noGroupingReq));
+  } else if (baseGroup.type === 'groupList') {
     let ret = '';
     for (let i = 0; i < baseGroup.groups.length; i++) // print all group elements in order
-      ret = safeJoin(ret, generateLatex(expr, baseGroup.groups[i]));
+      ret = safeJoin(ret, generateLatex(expr, baseGroup.groups[i], insertSpaces));
     return ret;
   } else if (baseGroup.type === 'string' || baseGroup.type === 'latex') // simply print original string
     return expr.substring(baseGroup.startIdx, baseGroup.endIdx);
   else if (baseGroup.type === 'token') {
+    const sp = insertSpaces && (symTab[baseGroup.tokenID].type === RELATIONS
+      || symTab[baseGroup.tokenID].type === OPERATORS || symTab[baseGroup.tokenID].type === ARROWS
+      || (symTab[baseGroup.tokenID].type === BRACKETS && (
+        (symTab[baseGroup.tokenID].latex === '<' && (symTab[baseGroup.tokenID].flags & DEFAULT_B) == 0 && !baseGroup.qualifierRef)
+        || (symTab[baseGroup.tokenID].latex === '>' && (symTab[baseGroup.tokenID].flags & DEFAULT_B) == 0 && !baseGroup.qualifierRef)
+      ))
+      || symTab[baseGroup.tokenID].latex === '&' || symTab[baseGroup.tokenID].latex === '\\\\') ? ' ' : '';
     let sym = symTab[baseGroup.tokenID].latex; let str = '';
     if (typeof sym === 'function') { // LaTeX code depends on arguments; run function with args to get LaTeX code
       const argStrs = [];
@@ -779,23 +789,31 @@ function generateLatex(expr, baseGroup, noGroupingReq = false) {
       let ret = '';
       let nGrReq = true, manualBrAdd = false; // nGrReq: no grouping required, manualBrAdd: manually add brackets
       if (sym.length == 4 && sym[0] == 0 && (sym[1] === '^{' || sym[1] === '_{') && sym[2] == 1 && sym[3] == '}') {
-        if (!baseGroup.arguments[0].inline)
-          manualBrAdd = true;
-        else if (baseGroup.arguments[0].type === 'bracketedGroup' && !baseGroup.arguments[0].arguments[0].inline)
-          nGrReq = false;
+        let argIsSubscript = false; // will be set to true if the argument is a subscript and this is the supscript operator
+        if (sym[1] === '^{' && baseGroup.arguments[0].type === 'token') {
+          const sym2 = symTab[baseGroup.arguments[0].tokenID].latex;
+          if ((sym2 instanceof Array) && sym2.length == 4 && sym2[0] == 0 && sym2[1] === '_{' && sym2[2] == 1 && sym2[3] == '}')
+            argIsSubscript = true;
+        }
+        if (!argIsSubscript) {
+          if (!baseGroup.arguments[0].inline)
+            manualBrAdd = true;
+          else if (baseGroup.arguments[0].type === 'bracketedGroup' && !baseGroup.arguments[0].arguments[0].inline)
+            nGrReq = false;
+        }
       }
       for (let i = 0; i < sym.length; i++) { // create LaTeX code by inserting parsed arguments
         if (typeof sym[i] === 'string') ret = safeJoin(ret, sym[i]);
         else {
           if (sym[i] == TO_OF_GROUP) {
             if (baseGroup.arguments[0])
-              ret = safeJoin(ret, '_{' + generateLatex(expr, baseGroup.arguments[0], true) + '}');
+              ret = safeJoin(ret, '_{' + generateLatex(expr, baseGroup.arguments[0], insertSpaces, true) + '}');
             if (baseGroup.arguments[1])
-              ret = safeJoin(ret, '^{' + generateLatex(expr, baseGroup.arguments[1], true) + '}');
+              ret = safeJoin(ret, '^{' + generateLatex(expr, baseGroup.arguments[1], insertSpaces, true) + '}');
           } else {
             const opBr = manualBrAdd && sym[i] == 0 ? '{' : '';
             const clBr = manualBrAdd && sym[i] == 0 ? '}' : '';
-            ret = safeJoin(ret, opBr + generateLatex(expr, baseGroup.arguments[ sym[i] ], nGrReq) + clBr);
+            ret = safeJoin(ret, opBr + generateLatex(expr, baseGroup.arguments[ sym[i] ], insertSpaces, nGrReq) + clBr);
           }
         }
       }
@@ -813,19 +831,20 @@ function generateLatex(expr, baseGroup, noGroupingReq = false) {
         str = safeJoin(symTab[id].latex, str);
       }
     }
-    return str;
+    return `${sp}${str}${sp}`;
   }
 }
 
 /**
  * Generate LaTeX code from a math expression given as a string
  * @param {string} expr The math expression as a string
+ * @param {boolean} [insertSpaces] Whether to insert spaces for better readability
  * @param {boolean} [log] Whether to log the result in the console
  * @return {string} The corresponding latex code
  */
-function parseMath(expr, log = false) {
+function parseMath(expr, insertSpaces = false, log = false) {
   const tok = tokenizeMath(expr, log);
   const grp = groupTokens(expr, tok, log);
   const gra = applyArguments(expr, grp, log);
-  return generateLatex(expr, gra);
+  return generateLatex(expr, gra, insertSpaces);
 }

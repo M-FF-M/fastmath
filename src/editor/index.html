@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
 
-  <title>Fastmath</title>
+  <title>Fastmath &ndash; Input Test</title>
   <meta name="description" content="Fastmath Editor">
   <meta name="author" content="Fabian Michel">
+
+  <link href="https://fonts.googleapis.com/css?family=Fira+Code&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.11.1/dist/katex.min.css" integrity="sha384-zB1R0rpPzHqg7Kpt0Aljp8JPLqbXI3bhnPWROx27a9N0Ll6ZP/+DiW/UqRcLbRjq" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.11.1/dist/katex.min.js" integrity="sha384-y23I5Q6l+B6vatafAwxRu/0oK/79VlbSz7Q9aiSZUvyWYIYsd+qj+o24G5ZU2zJz" crossorigin="anonymous"></script>
@@ -16,103 +18,122 @@
   <script src="../parser/parser.js"></script>
   <script>
 
-  const CUPDOT = `\\makeatletter
-\\def\\moverlay{\\mathpalette\\mov@rlay}
-\\def\\mov@rlay#1#2{\\leavevmode\\vtop{%
-  \\baselineskip\\z@skip \\lineskiplimit-\\maxdimen
-  \\ialign{\\hfil$\\m@th#1##$\\hfil\\cr#2\\crcr}}}
-\\newcommand{\\charfusion}[3][\\mathord]{
-  #1{\\ifx#1\\mathop\\vphantom{#2}\\fi
-    \\mathpalette\\mov@rlay{#2\\cr#3}
-  }
-  \\ifx#1\\mathop\\expandafter\\displaylimits\\fi}
-\\makeatother
-
-\\newcommand{\\cupdot}{\\charfusion[\\mathbin]{\\cup}{\\cdot}}
-\\newcommand{\\bigcupdot}{\\charfusion[\\mathop]{\\bigcup}{\\cdot}}`;
-
-  function escapeHtml(unsafe) {
-    return unsafe.replace(/&/gm, "&amp;").replace(/</gm, "&lt;").replace(/>/gm, "&gt;")
-      .replace(/"/gm, "&quot;").replace(/'/gm, "&#039;").replace(/(\t|  )/gm, "&nbsp;&nbsp;")
-      .replace(/\r?\n/gm, "<br />");
-  }
-
-  function main() {
-    initParser();
-    document.getElementById('editor-textarea').addEventListener('input', inputChange);
-    // const mathStr = `{ z m| z } \\ [[ x r] ] + {: 1 & 0 ) + ( a * b`;
-    // const mathStr = `(sum i = 0 to n^2 of i = n!) * (sum z in ZZ of z = n) * (sum x * y = z) * (sum k = l to n) * (sum lims n -> 0 to k^2 of x)`;
-    // const mathStr = `l[ L' : barK r] = alpha^2 over [x |-> y xx z] + |_ r :/ s _| binom lr0r2 <= R[[x]] < 5 !in { x in ZZ m| x > 7 }`;
-    // const mathStr = `l. l] ]] r|-> r> ( ) [ 2^x ] over 3`;
-    // const mathStr = `NN = ZZ \\ {-1, -2, ...} \\; \\qquad \\0a \\left( \\frac{a}{b}`;
-    // const mathStr = `[: 1 & 0 // 0 & 1:] f(x) = {: 1 & x > 0 // 0 & x <= 0:}`;
-    // console.log(parseMath(mathStr));
-  }
-
-  function inputChange() {
-    const str = document.getElementById('editor-textarea').value;
-    const latex = parseMath(str);
-    let defs = `${latex.search(/\\mathbbm/g) != -1 ? '\\usepackage{bbm}\n' : ''}${
-      latex.search(/\\(big)?cupdot/g) != -1 ? CUPDOT + '\n' : ''}${
-      latex.search(/\\midd(?!l)/g) != -1 ? '\\newcommand{\\midd}[1]{\\mathrel{}\\middle#1\\mathrel{}}\n' : ''}`;
-    document.getElementById('result-output').innerHTML = escapeHtml(
-      `${defs + (defs.length > 0 ? '\n' : '')}${latex}`
-    );
-    if (typeof katex === 'object') {
-      katex.render(`${latex.search(/\\midd(?!l)/g) != -1 ? '\\newcommand{\\midd}[1]{\\mathrel{}\\middle#1\\mathrel{}}\n' : ''}${latex}`,
-      document.getElementById('result-rendered'), {
-        displayMode: true,
-        throwOnError: false,
-        macros: {
-          '\\mathbbm': '\\boldsymbol',
-          '\\cupdot': '\\dot{\\cup}',
-          '\\bigcupdot': '\\dot{\\bigcup}',
-        },
-      });
+    function escapeHtml(unsafe) {
+      return unsafe.replace(/&/gm, "&amp;").replace(/</gm, "&lt;").replace(/>/gm, "&gt;")
+        .replace(/"/gm, "&quot;").replace(/'/gm, "&#039;").replace(/ /gm, "&nbsp;")
+        .replace(/\r?\n/gm, "&#8203;<br />&#8203;").replace(/\t/gm, "&nbsp;&nbsp;");
     }
-  }
+
+    function main() {
+      document.getElementById('editor-hidden').addEventListener('focus', editorFocus);
+      document.getElementById('editor-hidden').addEventListener('blur', editorBlur);
+      document.getElementById('editor-hidden').addEventListener('keydown', editorKeyDown);
+      updateEditor();
+      cursorBlink(true);
+    }
+
+    let edFocused = false;
+
+    function cursorBlink(show) {
+      if (edFocused) {
+        if (show) document.getElementById('cursor-inner').style.backgroundColor = 'rgba(0, 0, 128, 1)';
+        else document.getElementById('cursor-inner').style.backgroundColor = 'rgba(0, 0, 128, 0)';
+      }
+      setTimeout(() => cursorBlink(!show), 500);
+    }
+
+    function editorFocus() {
+      document.getElementById('editor-outer').setAttribute('class', 'focus');
+      edFocused = true;
+      document.getElementById('cursor-inner').style.backgroundColor = 'rgba(0, 0, 128, 1)';
+    }
+
+    function editorBlur() {
+      document.getElementById('editor-outer').removeAttribute('class');
+      edFocused = false;
+      document.getElementById('cursor-inner').style.backgroundColor = 'rgba(0, 0, 128, 0)';
+    }
+
+    let cstr = '';
+
+    /**
+     * Test
+     * @param {KeyboardEvent} evt
+     */
+    function editorKeyDown(evt) {
+      if (!evt.ctrlKey && !evt.altKey) { // special cases for Edge!!!
+        if (evt.key === 'Backspace')
+          cstr = cstr.substring(0, cstr.length > 0 ? cstr.length - 1 : 0);
+        else if (evt.key === 'Enter')
+          cstr += '\n';
+        else if (evt.key.length == 1)
+          cstr += evt.key;
+      }
+      updateEditor();
+    }
+
+    function updateEditor() {
+      const lineNo = cstr.split(/\r?\n/gm).length;
+      document.getElementById('text-span').innerHTML = escapeHtml(cstr);
+      let lnStr = '';
+      for (let i = 0; i < lineNo; i++) {
+        lnStr += `${i + 1}<br />`;
+      }
+      document.getElementById('editor-linenos').innerHTML = lnStr;
+    }
 
   </script>
   <style type="text/css">
 
-    #main-content {
-      display: flex;
-      flex-direction: row;
-      align-items: flex-start;
+    #hidden-container {
+      position: fixed;
+      left: -10px;
+      top: -10px;
+      max-width: 0px;
+      max-height: 0px;
+      overflow: hidden;
+      opacity: 0;
+      z-index: -100;
     }
 
-    #edit {
+    #editor-hidden {
+      color: transparent;
+      opacity: 0;
+    }
+
+    #editor-outer {
+      font-family: 'Fira Code', monospace;
+      border: 1px solid black;
+    }
+
+    #editor-outer.focus {
+      border: 1px solid gray;
+    }
+
+    #cursor {
       display: inline-block;
-      width: 50%;
-      background-color: dimgray;
+      max-width: 2px;
+      max-height: 1em;
+      overflow: visible;
     }
 
-    #result {
+    #cursor-inner {
+      width: 2px;
+      height: 1.3em;
+      background-color: rgba(0, 128, 0, 0);
+      transition-property: background-color;
+      transition-duration: 150ms;
+    }
+
+    #editor-linenos {
       display: inline-block;
-      min-height: 5em;
-      width: 50%;
-      background-color: antiquewhite;
+      color: gray;
+      text-align: right;
+      margin-right: .5em;
     }
 
-    #editor-textarea {
-      background-color: rgba(255, 255, 255, 0.9);
-      width: 90%;
-      min-height: 10em;
-      margin: 1em;
-      border: 1px solid rgba(0, 0, 0, 0.7);
-    }
-
-    #result-output {
-      font-family: monospace;
-    }
-
-    #result-container {
-      margin-left: 0.5em;
-      margin-top: 0.5em;
-      margin-right: 0.5em;
-      margin-bottom: 1em;
-      padding: 1em;
-      background-color: burlywood;
+    #editor-text {
+      display: inline-block;
     }
 
   </style>
@@ -120,16 +141,17 @@
 
 <body onLoad="main();">
 
-  <div id="main-content">
-    <div id="edit">
-      <textarea id="editor-textarea"></textarea>
-    </div><div id="result">
-      <div id="result-container">
-        <div id="result-rendered"></div>
+  <label id="editor-label" for="editor-hidden">
+    <div id="editor-outer">
+      <div id="hidden-container">
+        <textarea id="editor-hidden"></textarea>
       </div>
-      <div id="result-output"></div>
+      <div id="editor-inner">
+        <div id="editor-linenos">1</div>
+        <div id="editor-text"><span id="text-span"></span><div id="cursor"><div id="cursor-inner"></div></div></div>
+      </div>
     </div>
-  </div>
+  </label>
 
 </body>
 </html>

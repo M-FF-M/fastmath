@@ -23,6 +23,9 @@ const DEFAULT2_B = (1 << 9); // this should be treated like a bracket preceded b
 const ESC_CHAR = (1 << 10); // escape character
 const STRING_DELIM = (1 << 11); // string delimiter
 
+const TO_OF_TO_STR = 'to'; // string for the "to"-part of a to-of-group (could be changed)
+const TO_OF_OF_STR = 'of'; // string for the "of"-part of a to-of-group (could be changed)
+
 // [token, latex, priority: 1 important ..., flags, may only be closed / opened with (ignore when
   // used with bracket qualifier!)]
   // token may be an array - but this array may only contain at most one string!
@@ -80,6 +83,7 @@ const SYMBOL_TABLE = [
   ['<<<', '\\lll', 4, RELATIONS],
   ['>>', '\\gg', 3, RELATIONS],
   ['>>>', '\\ggg', 4, RELATIONS],
+  ['=', '=', 1, RELATIONS],
   ['!=', '\\neq', 1, RELATIONS],
   ['==', '\\equiv', 2, RELATIONS],
   ['!==', '\\not\\equiv', 2, RELATIONS],
@@ -110,6 +114,8 @@ const SYMBOL_TABLE = [
   ['|=', '\\models', 3, RELATIONS],
 
   // Operators
+  ['+', '+', 1, OPERATORS],
+  ['-', '-', 1, OPERATORS],
   ['*', '\\cdot', 1, OPERATORS],
   ['**', '\\ast', 1, OPERATORS],
   ['***', '\\star', 3, OPERATORS],
@@ -238,6 +244,7 @@ const SYMBOL_TABLE = [
   [['oint', TO_OF_GROUP], ['\\oint', TO_OF_GROUP], 3, EXPRESSIONS, NOT_INLINE],
   [[0, 'over', 1], ['\\frac{', 0, '}{', 1, '}'], 1, EXPRESSIONS],
   [[0, 'binom', 1], ['\\binom{', 0, '}{', 1, '}'], 2, EXPRESSIONS],
+  [['sc', 0, 1], ['\\left<', 0, ',', 1, '\\right>'], 3, EXPRESSIONS],
 
   // Functions
   ['lim', '\\lim', 1, FUNCTIONS],
