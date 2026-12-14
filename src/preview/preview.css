@@ -1,0 +1,51 @@
+/* These variables also work in the static editor without a VS Code theme. */
+:root {
+  color-scheme: light dark;
+  --ink: var(--vscode-editor-foreground, light-dark(#223035, #dce5e4));
+  --paper: var(--vscode-editor-background, light-dark(#fff, #1d2326));
+  --line: color-mix(in srgb, var(--ink) 18%, transparent);
+  --quiet: color-mix(in srgb, var(--ink) 72%, transparent);
+  --accent: var(--vscode-textLink-foreground, light-dark(#006a70, #7cddd1));
+  --shade: color-mix(in srgb, var(--ink) 5%, transparent);
+  --error: var(--vscode-editorError-foreground, light-dark(#a32213, #ff917a));
+}
+body { margin: 0; color: var(--ink); background: var(--paper); }
+.preview {
+  box-sizing: border-box;
+  width: min(100%, 52rem);
+  margin: auto;
+  padding: clamp(16px, 5vw, 48px);
+  font: 16px/1.65 var(--vscode-font-family, system-ui, sans-serif);
+  overflow-wrap: anywhere;
+}
+.preview h1, .preview h2, .preview h3 { line-height: 1.24; letter-spacing: -.025em; }
+.preview h1 { font-size: 1.9em; margin: .25em 0 .85em; }
+.preview h2 { font-size: 1.42em; }
+.preview h3 { font-size: 1.18em; }
+.preview a { color: var(--accent); text-underline-offset: .15em; }
+.preview li > p { margin: .3em 0; }
+.preview ol, .preview ul { padding-inline-start: 1.6em; }
+.preview blockquote {
+  border-inline-start: 3px solid var(--accent);
+  margin: 1.4em 0; padding: 0 1em; color: var(--quiet);
+}
+.preview pre, .preview code {
+  background: var(--shade); border-radius: .25em;
+  font: .9em/1.55 var(--vscode-editor-font-family, ui-monospace, monospace);
+}
+.preview code { padding: .12em .26em; }
+.preview pre { padding: .85em 1em; overflow: auto; }
+.preview pre code { background: transparent; padding: 0; font-size: 1em; }
+.preview table { border-collapse: collapse; min-width: 100%; }
+.preview th, .preview td { padding: .45em .85em; border-bottom: 1px solid var(--line); }
+.preview th { background: var(--shade); }
+.preview .align-center { text-align: center; }
+.preview .align-right { text-align: right; }
+.preview .align-left { text-align: left; }
+.preview hr { border: 0; border-top: 1px solid var(--line); }
+.preview .table-scroll, .display-math { overflow-x: auto; }
+.preview .display-math { margin: .9em 0; }
+.preview .katex-display { margin: .4em 0; }
+.preview .katex { font-size: 1.11em; }
+.preview .math-error { text-decoration: underline wavy var(--error); white-space: pre-wrap; }
+.preview .math-error:empty::after { content: '…'; color: var(--error); }

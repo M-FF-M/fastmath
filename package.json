@@ -1,0 +1,140 @@
+{
+  "name": "fastmath",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc && node tools/bundle.cjs && node tools/symbols.cjs",
+    "test": "node --test tools/run-tests.cjs",
+    "check": "npm run typecheck && npm run build && npm test",
+    "test:host": "node tools/host.cjs",
+    "test:preview": "node tools/preview.cjs",
+    "test:tex": "node tools/tex-check.cjs",
+    "package": "npm run build && npx --yes @vscode/vsce@3.6.2 package --no-dependencies --skip-license --allow-missing-repository --no-rewrite-relative-links --out downloads/fastmath.vsix",
+    "test:site": "node tools/site.cjs",
+    "serve": "node tools/site.cjs --serve"
+  },
+  "devDependencies": {
+    "@types/vscode": "1.90.0",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@lezer/markdown": "1.8.3",
+    "katex": "0.19.1"
+  },
+  "displayName": "FastMath",
+  "publisher": "fastmath",
+  "description": "Write Markdown with FastMath formulas and preview your document as you type.",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "main": "./dist/extension/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "fastmath",
+        "aliases": [
+          "FastMath Markdown",
+          "fastmath"
+        ],
+        "extensions": [
+          ".fmmd"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "fastmath.preview",
+        "title": "FastMath: Open Preview to the Side",
+        "icon": "$(open-preview)",
+        "enablement": "resourceLangId == fastmath && resourceExtname == .fmmd"
+      },
+      {
+        "command": "fastmath.export",
+        "title": "FastMath: Export to .tex",
+        "icon": "$(export)",
+        "enablement": "resourceLangId == fastmath && resourceExtname == .fmmd"
+      },
+      {
+        "command": "fastmath.exportAndCompile",
+        "title": "FastMath: Export & Compile",
+        "icon": "$(play-circle)",
+        "enablement": "resourceLangId == fastmath && resourceExtname == .fmmd"
+      },
+      {
+        "command": "fastmath.exportMode",
+        "title": "FastMath: Choose Export Mode",
+        "icon": "$(chevron-down)",
+        "enablement": "resourceLangId == fastmath && resourceExtname == .fmmd"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "fastmath.preview",
+          "when": "resourceLangId == fastmath && resourceExtname == .fmmd",
+          "group": "navigation@1"
+        },
+        {
+          "command": "fastmath.export",
+          "when": "resourceLangId == fastmath && resourceExtname == .fmmd && !fastmath.compile",
+          "group": "navigation@2"
+        },
+        {
+          "command": "fastmath.exportAndCompile",
+          "when": "resourceLangId == fastmath && resourceExtname == .fmmd && fastmath.compile",
+          "group": "navigation@2"
+        },
+        {
+          "command": "fastmath.exportMode",
+          "when": "resourceLangId == fastmath && resourceExtname == .fmmd",
+          "group": "navigation@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "fastmath.preview",
+          "when": "resourceLangId == fastmath && resourceExtname == .fmmd"
+        },
+        {
+          "command": "fastmath.export",
+          "when": "false"
+        },
+        {
+          "command": "fastmath.exportAndCompile",
+          "when": "false"
+        },
+        {
+          "command": "fastmath.exportMode",
+          "when": "false"
+        }
+      ]
+    },
+    "grammars": [
+      {
+        "language": "fastmath",
+        "scopeName": "text.fastmath",
+        "path": "./dist/fastmath.tmLanguage.json"
+      }
+    ]
+  },
+  "files": [
+    "dist/extension/extension.js",
+    "dist/assets/**",
+    "dist/fastmath.tmLanguage.json",
+    "dist/THIRD_PARTY_NOTICES.txt",
+    "examples/squares.fmmd",
+    "SYMBOLS.md"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "FastMath preview and export are available. Compilation requires a trusted workspace."
+    }
+  }
+}

@@ -1,0 +1,99 @@
+import type { Atom } from '../parser/types';
+
+export interface Range {
+  from: number;
+  to: number;
+}
+
+export type Delimiter = 'dollars' | 'spaces' | 'indent';
+
+export interface FormulaSource extends Range {
+  display: boolean;
+  delimiter: Delimiter;
+  text: string;
+  // Maps formula-local UTF-16 boundaries to offsets in the original document.
+  offsets: number[];
+}
+
+export interface Issue extends Range {
+  message: string;
+}
+
+export interface Formula extends FormulaSource {
+  latex: string;
+  tokens: Atom[];
+  keywords: number[];
+  diagnostics: Issue[];
+  failed?: boolean;
+}
+
+export interface DocumentNode extends Range {
+  name: string;
+  children: DocumentNode[];
+  formula?: Formula;
+}
+
+export interface FastMathDocument {
+  source: string;
+  explicitOnly: boolean;
+  root: DocumentNode;
+  formulas: Formula[];
+}
+
+const directive = '<!-- fastmath explicit -->';
+
+/** Normalize line endings for Markdown once. Keep both sets of line starts
+ * so offsets survive CRLF, repeated substrings and non-BMP characters. */
+export class DocumentSource {
+  readonly explicitOnly: boolean;
+  readonly text: string;
+  readonly lines: string[];
+  readonly starts: number[] = [];
+  private readonly originalStarts: number[] = [];
+
+  constructor(readonly raw: string) {
+    this.lines = raw.split(/\r\n?|\n/);
+    this.explicitOnly = this.lines[0].trim() === directive;
+    if (this.explicitOnly) this.lines[0] = ' '.repeat(this.lines[0].length);
+    this.text = this.lines.join('\n');
+    let original = 0, normalized = 0;
+    for (const line of this.lines) {
+      this.starts.push(normalized);
+      this.originalStarts.push(original);
+      normalized += line.length + 1;
+      original += line.length;
+      original += raw.startsWith('\r\n', original) ? 2 : 1;
+    }
+  }
+
+  lineAt(position: number): number {
+    let low = 0, high = this.starts.length;
+    while (low + 1 < high) {
+      const mid = (low + high) >>> 1;
+      if (this.starts[mid] <= position) low = mid;
+      else high = mid;
+    }
+    return low;
+  }
+
+  original(position: number): number {
+    const line = this.lineAt(position);
+    return this.originalStarts[line] + position - this.starts[line];
+  }
+
+  /** Each slice is a single normalized source line, excluding delimiters
+   * and Markdown prefixes. One logical newline separates adjacent slices. */
+  formula(range: Range, slices: Range[], display: boolean, delimiter: Delimiter): FormulaSource {
+    const offsets: number[] = [];
+    const lines = slices.map(({ from, to }) => {
+      const start = this.original(from);
+      for (let i = 0; i <= to - from; i++) offsets.push(start + i);
+      return this.text.slice(from, to);
+    });
+    if (!offsets.length) offsets.push(this.original(range.from));
+    return {
+      from: this.original(range.from), to: this.original(range.to),
+      text: lines.join('\n'), offsets, display, delimiter,
+    };
+  }
+}

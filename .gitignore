@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.vsix
+!/downloads/fastmath.vsix
+
+.test-output/
+.vscode

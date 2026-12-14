@@ -1,0 +1,72 @@
+function check(ok, label) {
+  if (!ok) throw new Error(label);
+}
+
+async function run() {
+  const source = document.querySelector('#source');
+  const preview = document.querySelector('.preview');
+  const update = text => {
+    source.value = text;
+    source.dispatchEvent(new Event('input'));
+  };
+  check(preview.querySelectorAll('.katex').length === 17, 'sample');
+  check(preview.querySelector('h1') && preview.querySelector('table'), 'mixed document');
+  check(!preview.querySelector('.math-error'), 'sample math');
+  check(!('acquireVsCodeApi' in window) && !('require' in window), 'static build');
+  await document.fonts.ready;
+  check(document.documentElement.scrollWidth <= innerWidth, 'page width');
+  check(document.documentElement.scrollHeight <= innerHeight + 1, 'page height');
+  check(source.clientWidth > 240 && source.clientHeight > 160, 'usable editor');
+  for (const element of document.querySelectorAll('button:not([hidden]), textarea, .paper')) {
+    element.focus();
+    check(document.activeElement === element, 'keyboard focus ' + element.id);
+    const box = element.getBoundingClientRect();
+    check(box.left >= 0 && box.right <= innerWidth, 'clipped ' + element.id);
+  }
+  const editor = document.querySelector('.editor').getBoundingClientRect();
+  const paper = document.querySelector('.paper').getBoundingClientRect();
+  check(innerWidth > 800 ? editor.right <= paper.left : editor.bottom <= paper.top, 'responsive split');
+  const sample = source.value;
+  const downloads = [];
+  const files = new Map();
+  const create = URL.createObjectURL;
+  URL.createObjectURL = blob => {
+    const url = create(blob);
+    files.set(url, blob);
+    return url;
+  };
+  HTMLAnchorElement.prototype.click = function () {
+    downloads.push([this.download, files.get(this.href)]);
+  };
+  update('Partial $sqrt');
+  update('# Heading\n\n$y$ and $\\badcommand$');
+  check(preview.querySelector('h1').textContent === 'Heading', 'live preview');
+  check(preview.querySelectorAll('.katex').length === 1, 'error isolation');
+  document.querySelector('#issues').click();
+  check(source.value.slice(source.selectionStart, source.selectionEnd) === '$\\badcommand$', 'warning range');
+  update(sample);
+  check(document.querySelector('#issues').hidden, 'error recovery');
+  check(!downloads.length, 'no downloads on edits');
+  document.querySelector('#export').click();
+  const [filename, tex] = downloads.pop();
+  check(filename === 'squares.tex' && await tex.text() === expected, 'TeX parity');
+  const original = '\uFEFF# Café\r\n\r\n$y in RR$\r\n';
+  const dt = new DataTransfer();
+  dt.items.add(new File([original], 'notes.fmmd'));
+  const file = document.querySelector('#file');
+  file.files = dt.files;
+  await file.onchange();
+  check(source.value === '# Café\n\n$y in RR$\n', 'UTF-8 input');
+  document.querySelector('#save').click();
+  const [path, blob] = downloads.pop();
+  const decode = async blob => new TextDecoder('utf-8', { ignoreBOM: true }).decode(await blob.arrayBuffer());
+  check(path === 'notes.fmmd' && await decode(blob) === original, 'source round trip');
+  update(source.value + 'New\n');
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
+  check(await decode(downloads.pop()[1]) === original + 'New\r\n', 'edited line endings');
+  document.querySelector('#new').click();
+  check(source.value === '' && !downloads.length, 'new document');
+}
+
+run().then(() => parent.postMessage(`PASS ${innerWidth}x${innerHeight}`, location.origin))
+  .catch(error => parent.postMessage(error.message, location.origin));

@@ -1,0 +1,1515 @@
+[
+  {
+    "source": "sqrt x+1",
+    "tokens": [
+      "groupList [0,8) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "  string \"x\" [5,6) inline=true wSpaceSkip",
+      "  token \"+\" [6,7) inline=true",
+      "  string \"1\" [7,8) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,8) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "  groupList [5,8) inline=true",
+      "    string \"x\" [5,6) inline=true wSpaceSkip",
+      "    token \"+\" [6,7) inline=true",
+      "    string \"1\" [7,8) inline=true"
+    ],
+    "bound": [
+      "groupList [0,8) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "    arg[0] groupList [5,8) inline=true",
+      "      string \"x\" [5,6) inline=true wSpaceSkip",
+      "      token \"+\" [6,7) inline=true",
+      "      string \"1\" [7,8) inline=true"
+    ],
+    "compact": "\\sqrt{x+1}",
+    "spaced": " \\sqrt{x + 1} "
+  },
+  {
+    "source": "sqrt x + 1",
+    "tokens": [
+      "groupList [0,10) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "  string \"x\" [5,6) inline=true wSpaceSkip",
+      "  token \"+\" [7,8) inline=true wSpaceSkip",
+      "  string \"1\" [9,10) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,10) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "  string \"x\" [5,6) inline=true wSpaceSkip",
+      "  token \"+\" [7,8) inline=true wSpaceSkip",
+      "  string \"1\" [9,10) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,10) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "    arg[0] string \"x\" [5,6) inline=true wSpaceSkip",
+      "  token \"+\" [7,8) inline=true wSpaceSkip",
+      "  string \"1\" [9,10) inline=true wSpaceSkip"
+    ],
+    "compact": "\\sqrt{x}+1",
+    "spaced": " \\sqrt{x}  + 1"
+  },
+  {
+    "source": "sqrt [x + 1]",
+    "tokens": [
+      "groupList [0,12) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "  token \"[\" [5,6) inline=true open wSpaceSkip",
+      "  string \"x\" [6,7) inline=true",
+      "  token \"+\" [8,9) inline=true wSpaceSkip",
+      "  string \"1\" [10,11) inline=true wSpaceSkip",
+      "  token \"]\" [11,12) inline=true close"
+    ],
+    "grouped": [
+      "groupList [0,12) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "  bracketedGroup [5,12) inline=true",
+      "    opening token \"[\" [5,6) inline=true open wSpaceSkip",
+      "    arg[0] groupList [6,11) inline=true",
+      "      string \"x\" [6,7) inline=true",
+      "      token \"+\" [8,9) inline=true wSpaceSkip",
+      "      string \"1\" [10,11) inline=true wSpaceSkip",
+      "    closing token \"]\" [11,12) inline=true close"
+    ],
+    "bound": [
+      "groupList [0,12) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "    arg[0] bracketedGroup [5,12) inline=true",
+      "      opening token \"[\" [5,6) inline=true open wSpaceSkip",
+      "      arg[0] groupList [6,11) inline=true",
+      "        string \"x\" [6,7) inline=true",
+      "        token \"+\" [8,9) inline=true wSpaceSkip",
+      "        string \"1\" [10,11) inline=true wSpaceSkip",
+      "      closing token \"]\" [11,12) inline=true close"
+    ],
+    "compact": "\\sqrt{x+1}",
+    "spaced": " \\sqrt{x + 1} "
+  },
+  {
+    "source": "a over b+c",
+    "tokens": [
+      "groupList [0,10) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"over\" [2,6) inline=true wSpaceSkip",
+      "  string \"b\" [7,8) inline=true wSpaceSkip",
+      "  token \"+\" [8,9) inline=true",
+      "  string \"c\" [9,10) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,10) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"over\" [2,6) inline=true wSpaceSkip",
+      "  groupList [7,10) inline=true",
+      "    string \"b\" [7,8) inline=true wSpaceSkip",
+      "    token \"+\" [8,9) inline=true",
+      "    string \"c\" [9,10) inline=true"
+    ],
+    "bound": [
+      "groupList [0,10) inline=true",
+      "  token \"over\" [2,6) inline=true wSpaceSkip",
+      "    arg[0] string \"a\" [0,1) inline=true wSpaceSkip",
+      "    arg[1] groupList [7,10) inline=true",
+      "      string \"b\" [7,8) inline=true wSpaceSkip",
+      "      token \"+\" [8,9) inline=true",
+      "      string \"c\" [9,10) inline=true"
+    ],
+    "compact": "\\frac{a}{b+c}",
+    "spaced": "\\frac{a}{b + c}"
+  },
+  {
+    "source": "a over b + c",
+    "tokens": [
+      "groupList [0,12) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"over\" [2,6) inline=true wSpaceSkip",
+      "  string \"b\" [7,8) inline=true wSpaceSkip",
+      "  token \"+\" [9,10) inline=true wSpaceSkip",
+      "  string \"c\" [11,12) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,12) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"over\" [2,6) inline=true wSpaceSkip",
+      "  string \"b\" [7,8) inline=true wSpaceSkip",
+      "  token \"+\" [9,10) inline=true wSpaceSkip",
+      "  string \"c\" [11,12) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,12) inline=true",
+      "  token \"over\" [2,6) inline=true wSpaceSkip",
+      "    arg[0] string \"a\" [0,1) inline=true wSpaceSkip",
+      "    arg[1] string \"b\" [7,8) inline=true wSpaceSkip",
+      "  token \"+\" [9,10) inline=true wSpaceSkip",
+      "  string \"c\" [11,12) inline=true wSpaceSkip"
+    ],
+    "compact": "\\frac{a}{b}+c",
+    "spaced": "\\frac{a}{b} + c"
+  },
+  {
+    "source": "sum i=1 to n of i^2",
+    "tokens": [
+      "groupList [0,19) inline=true",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "  string \"i\" [4,5) inline=true wSpaceSkip",
+      "  token \"=\" [5,6) inline=true",
+      "  string \"1\" [6,7) inline=true",
+      "  string \"to\" [8,10) inline=true wSpaceSkip",
+      "  string \"n\" [11,12) inline=true wSpaceSkip",
+      "  string \"of\" [13,15) inline=true wSpaceSkip",
+      "  string \"i\" [16,17) inline=true wSpaceSkip",
+      "  token \"^\" [17,18) inline=false",
+      "  string \"2\" [18,19) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,19) inline=true",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "  groupList [4,7) inline=true",
+      "    string \"i\" [4,5) inline=true wSpaceSkip",
+      "    token \"=\" [5,6) inline=true",
+      "    string \"1\" [6,7) inline=true",
+      "  string \"to\" [8,10) inline=true wSpaceSkip",
+      "  string \"n\" [11,12) inline=true wSpaceSkip",
+      "  string \"of\" [13,15) inline=true wSpaceSkip",
+      "  groupList [16,19) inline=true",
+      "    string \"i\" [16,17) inline=true wSpaceSkip",
+      "    token \"^\" [17,18) inline=false",
+      "    string \"2\" [18,19) inline=true"
+    ],
+    "bound": [
+      "groupList [0,19) inline=false",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "    arg[0] groupList [4,7) inline=true",
+      "      string \"i\" [4,5) inline=true wSpaceSkip",
+      "      token \"=\" [5,6) inline=true",
+      "      string \"1\" [6,7) inline=true",
+      "    arg[1] string \"n\" [11,12) inline=true wSpaceSkip",
+      "  groupList [16,19) inline=false",
+      "    token \"^\" [17,18) inline=false",
+      "      arg[0] string \"i\" [16,17) inline=true wSpaceSkip",
+      "      arg[1] string \"2\" [18,19) inline=true"
+    ],
+    "compact": "\\sum_{i=1}^{n}i^{2}",
+    "spaced": "\\sum_{i = 1}^{n}i^{2}"
+  },
+  {
+    "source": "[: 1 & 0 // 0 & 1 :]",
+    "tokens": [
+      "groupList [0,20) inline=true",
+      "  token \"[:\" [0,2) inline=true open wSpaceSkip",
+      "  string \"1\" [3,4) inline=true wSpaceSkip",
+      "  token \"&\" [5,6) inline=true wSpaceSkip",
+      "  string \"0\" [7,8) inline=true wSpaceSkip",
+      "  token \"//\" [9,11) inline=true wSpaceSkip",
+      "  string \"0\" [12,13) inline=true wSpaceSkip",
+      "  token \"&\" [14,15) inline=true wSpaceSkip",
+      "  string \"1\" [16,17) inline=true wSpaceSkip",
+      "  token \":]\" [18,20) inline=true close wSpaceSkip"
+    ],
+    "grouped": [
+      "bracketedGroup [0,20) inline=true",
+      "  opening token \"[:\" [0,2) inline=true open wSpaceSkip",
+      "  arg[0] groupList [3,17) inline=true",
+      "    string \"1\" [3,4) inline=true wSpaceSkip",
+      "    token \"&\" [5,6) inline=true wSpaceSkip",
+      "    string \"0\" [7,8) inline=true wSpaceSkip",
+      "    token \"//\" [9,11) inline=true wSpaceSkip",
+      "    string \"0\" [12,13) inline=true wSpaceSkip",
+      "    token \"&\" [14,15) inline=true wSpaceSkip",
+      "    string \"1\" [16,17) inline=true wSpaceSkip",
+      "  closing token \":]\" [18,20) inline=true close wSpaceSkip"
+    ],
+    "bound": [
+      "bracketedGroup [0,20) inline=true",
+      "  opening token \"[:\" [0,2) inline=true open wSpaceSkip",
+      "  arg[0] groupList [3,17) inline=true",
+      "    string \"1\" [3,4) inline=true wSpaceSkip",
+      "    token \"&\" [5,6) inline=true wSpaceSkip",
+      "    string \"0\" [7,8) inline=true wSpaceSkip",
+      "    token \"//\" [9,11) inline=true wSpaceSkip",
+      "    string \"0\" [12,13) inline=true wSpaceSkip",
+      "    token \"&\" [14,15) inline=true wSpaceSkip",
+      "    string \"1\" [16,17) inline=true wSpaceSkip",
+      "  closing token \":]\" [18,20) inline=true close wSpaceSkip"
+    ],
+    "compact": "\\begin{matrix}1&0\\\\0&1\\end{matrix}",
+    "spaced": "\\begin{matrix}1 & 0 \\\\ 0 & 1\\end{matrix}"
+  },
+  {
+    "source": "a over",
+    "tokens": [
+      "groupList [0,6) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"over\" [2,6) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,6) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"over\" [2,6) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,6) inline=true",
+      "  token \"over\" [2,6) inline=true wSpaceSkip",
+      "    arg[0] string \"a\" [0,1) inline=true wSpaceSkip",
+      "    arg[1] groupList [6,6) inline=true"
+    ],
+    "compact": "\\frac{a}{}",
+    "spaced": "\\frac{a}{}"
+  },
+  {
+    "source": "(x",
+    "tokens": [
+      "groupList [0,2) inline=true",
+      "  token \"(\" [0,1) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,0) inline=true",
+      "  string \"x\" [1,2) inline=true"
+    ],
+    "grouped": [
+      "bracketedGroup [0,2) inline=true",
+      "  opening token \"(\" [0,1) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,0) inline=true",
+      "  arg[0] string \"x\" [1,2) inline=true",
+      "  closing token \".\" [2,2) inline=true close",
+      "    qualifier token \"r\" [2,2) inline=true"
+    ],
+    "bound": [
+      "bracketedGroup [0,2) inline=true",
+      "  opening token \"(\" [0,1) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,0) inline=true",
+      "  arg[0] string \"x\" [1,2) inline=true",
+      "  closing token \".\" [2,2) inline=true close",
+      "    qualifier token \"r\" [2,2) inline=true"
+    ],
+    "compact": "\\left(x\\right.",
+    "spaced": "\\left(x\\right."
+  },
+  {
+    "source": "x in RR",
+    "tokens": [
+      "groupList [0,7) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"in\" [2,4) inline=true wSpaceSkip",
+      "  token \"RR\" [5,7) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,7) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"in\" [2,4) inline=true wSpaceSkip",
+      "  token \"RR\" [5,7) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,7) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"in\" [2,4) inline=true wSpaceSkip",
+      "  token \"RR\" [5,7) inline=true wSpaceSkip"
+    ],
+    "compact": "x\\in\\mathbb{R}",
+    "spaced": "x \\in \\mathbb{R}"
+  },
+  {
+    "source": "x^2 >= 0",
+    "tokens": [
+      "groupList [0,8) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"^\" [1,2) inline=false",
+      "  string \"2\" [2,3) inline=true",
+      "  token \">=\" [4,6) inline=true wSpaceSkip",
+      "  string \"0\" [7,8) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,8) inline=true",
+      "  groupList [0,3) inline=true",
+      "    string \"x\" [0,1) inline=true wSpaceSkip",
+      "    token \"^\" [1,2) inline=false",
+      "    string \"2\" [2,3) inline=true",
+      "  token \">=\" [4,6) inline=true wSpaceSkip",
+      "  string \"0\" [7,8) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,8) inline=false",
+      "  groupList [0,3) inline=false",
+      "    token \"^\" [1,2) inline=false",
+      "      arg[0] string \"x\" [0,1) inline=true wSpaceSkip",
+      "      arg[1] string \"2\" [2,3) inline=true",
+      "  token \">=\" [4,6) inline=true wSpaceSkip",
+      "  string \"0\" [7,8) inline=true wSpaceSkip"
+    ],
+    "compact": "x^{2}\\geq0",
+    "spaced": "x^{2} \\geq 0"
+  },
+  {
+    "source": "x^2",
+    "tokens": [
+      "groupList [0,3) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"^\" [1,2) inline=false",
+      "  string \"2\" [2,3) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,3) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"^\" [1,2) inline=false",
+      "  string \"2\" [2,3) inline=true"
+    ],
+    "bound": [
+      "groupList [0,3) inline=false",
+      "  token \"^\" [1,2) inline=false",
+      "    arg[0] string \"x\" [0,1) inline=true wSpaceSkip",
+      "    arg[1] string \"2\" [2,3) inline=true"
+    ],
+    "compact": "x^{2}",
+    "spaced": "x^{2}"
+  },
+  {
+    "source": "x |-> x^2",
+    "tokens": [
+      "groupList [0,9) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"|->\" [2,5) inline=true wSpaceSkip",
+      "  string \"x\" [6,7) inline=true wSpaceSkip",
+      "  token \"^\" [7,8) inline=false",
+      "  string \"2\" [8,9) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,9) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"|->\" [2,5) inline=true wSpaceSkip",
+      "  groupList [6,9) inline=true",
+      "    string \"x\" [6,7) inline=true wSpaceSkip",
+      "    token \"^\" [7,8) inline=false",
+      "    string \"2\" [8,9) inline=true"
+    ],
+    "bound": [
+      "groupList [0,9) inline=false",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"|->\" [2,5) inline=true wSpaceSkip",
+      "  groupList [6,9) inline=false",
+      "    token \"^\" [7,8) inline=false",
+      "      arg[0] string \"x\" [6,7) inline=true wSpaceSkip",
+      "      arg[1] string \"2\" [8,9) inline=true"
+    ],
+    "compact": "x\\mapsto x^{2}",
+    "spaced": "x \\mapsto x^{2}"
+  },
+  {
+    "source": "a$*b",
+    "tokens": [
+      "groupList [0,4) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  string \"*\" [2,3) inline=true escChar",
+      "  string \"b\" [3,4) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,4) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  string \"*\" [2,3) inline=true escChar",
+      "  string \"b\" [3,4) inline=true"
+    ],
+    "bound": [
+      "groupList [0,4) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  string \"*\" [2,3) inline=true escChar",
+      "  string \"b\" [3,4) inline=true"
+    ],
+    "compact": "a*b",
+    "spaced": "a*b"
+  },
+  {
+    "source": "a*b",
+    "tokens": [
+      "groupList [0,3) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"*\" [1,2) inline=true",
+      "  string \"b\" [2,3) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,3) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"*\" [1,2) inline=true",
+      "  string \"b\" [2,3) inline=true"
+    ],
+    "bound": [
+      "groupList [0,3) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"*\" [1,2) inline=true",
+      "  string \"b\" [2,3) inline=true"
+    ],
+    "compact": "a\\cdot b",
+    "spaced": "a \\cdot b"
+  },
+  {
+    "source": "\\$",
+    "tokens": [
+      "groupList [0,2) inline=true",
+      "  latex \"\\\\$\" [0,2) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "latex \"\\\\$\" [0,2) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "latex \"\\\\$\" [0,2) inline=true wSpaceSkip"
+    ],
+    "compact": "\\$",
+    "spaced": "\\$"
+  },
+  {
+    "source": "hatx",
+    "tokens": [
+      "groupList [0,4) inline=true",
+      "  token \"hat\" [0,4) inline=true wSpaceSkip",
+      "    arg[0] string \"x\" [3,4) inline=true"
+    ],
+    "grouped": [
+      "token \"hat\" [0,4) inline=true wSpaceSkip",
+      "  arg[0] string \"x\" [3,4) inline=true"
+    ],
+    "bound": [
+      "token \"hat\" [0,4) inline=true wSpaceSkip",
+      "  arg[0] string \"x\" [3,4) inline=true"
+    ],
+    "compact": "\\hat{x}",
+    "spaced": "\\hat{x}"
+  },
+  {
+    "source": "hat x",
+    "tokens": [
+      "groupList [0,5) inline=true",
+      "  token \"hat\" [0,3) inline=true wSpaceSkip",
+      "  string \"x\" [4,5) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,5) inline=true",
+      "  token \"hat\" [0,3) inline=true wSpaceSkip",
+      "  string \"x\" [4,5) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,5) inline=true",
+      "  token \"hat\" [0,3) inline=true wSpaceSkip",
+      "    arg[0] string \"x\" [4,5) inline=true wSpaceSkip"
+    ],
+    "compact": "\\hat{x}",
+    "spaced": "\\hat{x}"
+  },
+  {
+    "source": "bb1",
+    "tokens": [
+      "groupList [0,3) inline=true",
+      "  token \"bb\" [0,3) inline=true wSpaceSkip",
+      "    arg[0] string \"1\" [2,3) inline=true"
+    ],
+    "grouped": [
+      "token \"bb\" [0,3) inline=true wSpaceSkip",
+      "  arg[0] string \"1\" [2,3) inline=true"
+    ],
+    "bound": [
+      "token \"bb\" [0,3) inline=true wSpaceSkip",
+      "  arg[0] string \"1\" [2,3) inline=true"
+    ],
+    "compact": "\\mathbbm{1}",
+    "spaced": "\\mathbbm{1}"
+  },
+  {
+    "source": "root 3 [x+1]",
+    "tokens": [
+      "groupList [0,12) inline=true",
+      "  token \"root\" [0,4) inline=true wSpaceSkip",
+      "  string \"3\" [5,6) inline=true wSpaceSkip",
+      "  token \"[\" [7,8) inline=true open wSpaceSkip",
+      "  string \"x\" [8,9) inline=true",
+      "  token \"+\" [9,10) inline=true",
+      "  string \"1\" [10,11) inline=true",
+      "  token \"]\" [11,12) inline=true close"
+    ],
+    "grouped": [
+      "groupList [0,12) inline=true",
+      "  token \"root\" [0,4) inline=true wSpaceSkip",
+      "  string \"3\" [5,6) inline=true wSpaceSkip",
+      "  bracketedGroup [7,12) inline=true",
+      "    opening token \"[\" [7,8) inline=true open wSpaceSkip",
+      "    arg[0] groupList [8,11) inline=true",
+      "      string \"x\" [8,9) inline=true",
+      "      token \"+\" [9,10) inline=true",
+      "      string \"1\" [10,11) inline=true",
+      "    closing token \"]\" [11,12) inline=true close"
+    ],
+    "bound": [
+      "groupList [0,12) inline=true",
+      "  token \"root\" [0,4) inline=true wSpaceSkip",
+      "    arg[0] string \"3\" [5,6) inline=true wSpaceSkip",
+      "    arg[1] bracketedGroup [7,12) inline=true",
+      "      opening token \"[\" [7,8) inline=true open wSpaceSkip",
+      "      arg[0] groupList [8,11) inline=true",
+      "        string \"x\" [8,9) inline=true",
+      "        token \"+\" [9,10) inline=true",
+      "        string \"1\" [10,11) inline=true",
+      "      closing token \"]\" [11,12) inline=true close"
+    ],
+    "compact": "\\sqrt[3]{x+1}",
+    "spaced": " \\sqrt[3]{x + 1} "
+  },
+  {
+    "source": "[x]",
+    "tokens": [
+      "groupList [0,3) inline=true",
+      "  token \"[\" [0,1) inline=true open wSpaceSkip",
+      "  string \"x\" [1,2) inline=true",
+      "  token \"]\" [2,3) inline=true close"
+    ],
+    "grouped": [
+      "bracketedGroup [0,3) inline=true",
+      "  opening token \"[\" [0,1) inline=true open wSpaceSkip",
+      "  arg[0] string \"x\" [1,2) inline=true",
+      "  closing token \"]\" [2,3) inline=true close"
+    ],
+    "bound": [
+      "bracketedGroup [0,3) inline=true",
+      "  opening token \"[\" [0,1) inline=true open wSpaceSkip",
+      "  arg[0] string \"x\" [1,2) inline=true",
+      "  closing token \"]\" [2,3) inline=true close"
+    ],
+    "compact": "{x}",
+    "spaced": "{x}"
+  },
+  {
+    "source": "l[x r]",
+    "tokens": [
+      "groupList [0,6) inline=true",
+      "  token \"[\" [1,2) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,1) inline=true",
+      "  string \"x\" [2,3) inline=true",
+      "  token \"]\" [5,6) inline=true close wSpaceSkip",
+      "    qualifier token \"r\" [4,5) inline=true"
+    ],
+    "grouped": [
+      "bracketedGroup [1,6) inline=true",
+      "  opening token \"[\" [1,2) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,1) inline=true",
+      "  arg[0] string \"x\" [2,3) inline=true",
+      "  closing token \"]\" [5,6) inline=true close wSpaceSkip",
+      "    qualifier token \"r\" [4,5) inline=true"
+    ],
+    "bound": [
+      "bracketedGroup [1,6) inline=true",
+      "  opening token \"[\" [1,2) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,1) inline=true",
+      "  arg[0] string \"x\" [2,3) inline=true",
+      "  closing token \"]\" [5,6) inline=true close wSpaceSkip",
+      "    qualifier token \"r\" [4,5) inline=true"
+    ],
+    "compact": "\\left[x\\right]",
+    "spaced": "\\left[x\\right]"
+  },
+  {
+    "source": "[[x]]",
+    "tokens": [
+      "groupList [0,5) inline=true",
+      "  token \"[[\" [0,2) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,0) inline=true",
+      "  string \"x\" [2,3) inline=true",
+      "  token \"]]\" [3,5) inline=true close",
+      "    qualifier token \"r\" [3,3) inline=true"
+    ],
+    "grouped": [
+      "bracketedGroup [0,5) inline=true",
+      "  opening token \"[[\" [0,2) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,0) inline=true",
+      "  arg[0] string \"x\" [2,3) inline=true",
+      "  closing token \"]]\" [3,5) inline=true close",
+      "    qualifier token \"r\" [3,3) inline=true"
+    ],
+    "bound": [
+      "bracketedGroup [0,5) inline=true",
+      "  opening token \"[[\" [0,2) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,0) inline=true",
+      "  arg[0] string \"x\" [2,3) inline=true",
+      "  closing token \"]]\" [3,5) inline=true close",
+      "    qualifier token \"r\" [3,3) inline=true"
+    ],
+    "compact": "\\left\\llbracket x\\right\\rrbracket",
+    "spaced": "\\left\\llbracket x\\right\\rrbracket"
+  },
+  {
+    "source": "[ [x] ]",
+    "tokens": [
+      "groupList [0,7) inline=true",
+      "  token \"[\" [0,1) inline=true open wSpaceSkip",
+      "  token \"[\" [2,3) inline=true open wSpaceSkip",
+      "  string \"x\" [3,4) inline=true",
+      "  token \"]\" [4,5) inline=true close",
+      "  token \"]\" [6,7) inline=true close wSpaceSkip"
+    ],
+    "grouped": [
+      "bracketedGroup [0,7) inline=true",
+      "  opening token \"[\" [0,1) inline=true open wSpaceSkip",
+      "  arg[0] bracketedGroup [2,5) inline=true",
+      "    opening token \"[\" [2,3) inline=true open wSpaceSkip",
+      "    arg[0] string \"x\" [3,4) inline=true",
+      "    closing token \"]\" [4,5) inline=true close",
+      "  closing token \"]\" [6,7) inline=true close wSpaceSkip"
+    ],
+    "bound": [
+      "bracketedGroup [0,7) inline=true",
+      "  opening token \"[\" [0,1) inline=true open wSpaceSkip",
+      "  arg[0] bracketedGroup [2,5) inline=true",
+      "    opening token \"[\" [2,3) inline=true open wSpaceSkip",
+      "    arg[0] string \"x\" [3,4) inline=true",
+      "    closing token \"]\" [4,5) inline=true close",
+      "  closing token \"]\" [6,7) inline=true close wSpaceSkip"
+    ],
+    "compact": "{x}",
+    "spaced": "{x}"
+  },
+  {
+    "source": "l|x m| y r|",
+    "tokens": [
+      "groupList [0,11) inline=true",
+      "  token \"|\" [1,2) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,1) inline=true",
+      "  string \"x\" [2,3) inline=true",
+      "  token \"|\" [5,6) inline=true middle wSpaceSkip",
+      "    qualifier token \"m\" [4,5) inline=true",
+      "  string \"y\" [7,8) inline=true wSpaceSkip",
+      "  token \"|\" [10,11) inline=true close wSpaceSkip",
+      "    qualifier token \"r\" [9,10) inline=true"
+    ],
+    "grouped": [
+      "bracketedGroup [1,11) inline=true",
+      "  opening token \"|\" [1,2) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,1) inline=true",
+      "  arg[0] groupList [2,8) inline=true",
+      "    string \"x\" [2,3) inline=true",
+      "    token \"|\" [5,6) inline=true middle wSpaceSkip",
+      "      qualifier token \"m\" [4,5) inline=true",
+      "    string \"y\" [7,8) inline=true wSpaceSkip",
+      "  closing token \"|\" [10,11) inline=true close wSpaceSkip",
+      "    qualifier token \"r\" [9,10) inline=true"
+    ],
+    "bound": [
+      "bracketedGroup [1,11) inline=true",
+      "  opening token \"|\" [1,2) inline=true open wSpaceSkip",
+      "    qualifier token \"l\" [0,1) inline=true",
+      "  arg[0] groupList [2,8) inline=true",
+      "    string \"x\" [2,3) inline=true",
+      "    token \"|\" [5,6) inline=true middle wSpaceSkip",
+      "      qualifier token \"m\" [4,5) inline=true",
+      "    string \"y\" [7,8) inline=true wSpaceSkip",
+      "  closing token \"|\" [10,11) inline=true close wSpaceSkip",
+      "    qualifier token \"r\" [9,10) inline=true"
+    ],
+    "compact": "\\left|x\\midd|y\\right|",
+    "spaced": "\\left|x\\midd|y\\right|"
+  },
+  {
+    "source": "x_i^2",
+    "tokens": [
+      "groupList [0,5) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"_\" [1,2) inline=false",
+      "  string \"i\" [2,3) inline=true",
+      "  token \"^\" [3,4) inline=false",
+      "  string \"2\" [4,5) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,5) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"_\" [1,2) inline=false",
+      "  string \"i\" [2,3) inline=true",
+      "  token \"^\" [3,4) inline=false",
+      "  string \"2\" [4,5) inline=true"
+    ],
+    "bound": [
+      "groupList [0,5) inline=false",
+      "  token \"^\" [3,4) inline=false",
+      "    arg[0] token \"_\" [1,2) inline=false",
+      "      arg[0] string \"x\" [0,1) inline=true wSpaceSkip",
+      "      arg[1] string \"i\" [2,3) inline=true",
+      "    arg[1] string \"2\" [4,5) inline=true"
+    ],
+    "compact": "x_{i}^{2}",
+    "spaced": "x_{i}^{2}"
+  },
+  {
+    "source": "x^2_i",
+    "tokens": [
+      "groupList [0,5) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"^\" [1,2) inline=false",
+      "  string \"2\" [2,3) inline=true",
+      "  token \"_\" [3,4) inline=false",
+      "  string \"i\" [4,5) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,5) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"^\" [1,2) inline=false",
+      "  string \"2\" [2,3) inline=true",
+      "  token \"_\" [3,4) inline=false",
+      "  string \"i\" [4,5) inline=true"
+    ],
+    "bound": [
+      "groupList [0,5) inline=false",
+      "  token \"_\" [3,4) inline=false",
+      "    arg[0] token \"^\" [1,2) inline=false",
+      "      arg[0] string \"x\" [0,1) inline=true wSpaceSkip",
+      "      arg[1] string \"2\" [2,3) inline=true",
+      "    arg[1] string \"i\" [4,5) inline=true"
+    ],
+    "compact": "{x^{2}}_{i}",
+    "spaced": "{x^{2}}_{i}"
+  },
+  {
+    "source": "x^2^3",
+    "tokens": [
+      "groupList [0,5) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"^\" [1,2) inline=false",
+      "  string \"2\" [2,3) inline=true",
+      "  token \"^\" [3,4) inline=false",
+      "  string \"3\" [4,5) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,5) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"^\" [1,2) inline=false",
+      "  string \"2\" [2,3) inline=true",
+      "  token \"^\" [3,4) inline=false",
+      "  string \"3\" [4,5) inline=true"
+    ],
+    "bound": [
+      "groupList [0,5) inline=false",
+      "  token \"^\" [3,4) inline=false",
+      "    arg[0] token \"^\" [1,2) inline=false",
+      "      arg[0] string \"x\" [0,1) inline=true wSpaceSkip",
+      "      arg[1] string \"2\" [2,3) inline=true",
+      "    arg[1] string \"3\" [4,5) inline=true"
+    ],
+    "compact": "{x^{2}}^{3}",
+    "spaced": "{x^{2}}^{3}"
+  },
+  {
+    "source": "[x_i]^2",
+    "tokens": [
+      "groupList [0,7) inline=true",
+      "  token \"[\" [0,1) inline=true open wSpaceSkip",
+      "  string \"x\" [1,2) inline=true",
+      "  token \"_\" [2,3) inline=false",
+      "  string \"i\" [3,4) inline=true",
+      "  token \"]\" [4,5) inline=true close",
+      "  token \"^\" [5,6) inline=false",
+      "  string \"2\" [6,7) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,7) inline=true",
+      "  bracketedGroup [0,5) inline=true",
+      "    opening token \"[\" [0,1) inline=true open wSpaceSkip",
+      "    arg[0] groupList [1,4) inline=true",
+      "      string \"x\" [1,2) inline=true",
+      "      token \"_\" [2,3) inline=false",
+      "      string \"i\" [3,4) inline=true",
+      "    closing token \"]\" [4,5) inline=true close",
+      "  token \"^\" [5,6) inline=false",
+      "  string \"2\" [6,7) inline=true"
+    ],
+    "bound": [
+      "groupList [0,7) inline=false",
+      "  token \"^\" [5,6) inline=false",
+      "    arg[0] bracketedGroup [0,5) inline=true",
+      "      opening token \"[\" [0,1) inline=true open wSpaceSkip",
+      "      arg[0] groupList [1,4) inline=false",
+      "        token \"_\" [2,3) inline=false",
+      "          arg[0] string \"x\" [1,2) inline=true",
+      "          arg[1] string \"i\" [3,4) inline=true",
+      "      closing token \"]\" [4,5) inline=true close",
+      "    arg[1] string \"2\" [6,7) inline=true"
+    ],
+    "compact": "{x_{i}}^{2}",
+    "spaced": "{x_{i}}^{2}"
+  },
+  {
+    "source": "sum i=1 of i",
+    "tokens": [
+      "groupList [0,12) inline=true",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "  string \"i\" [4,5) inline=true wSpaceSkip",
+      "  token \"=\" [5,6) inline=true",
+      "  string \"1\" [6,7) inline=true",
+      "  string \"of\" [8,10) inline=true wSpaceSkip",
+      "  string \"i\" [11,12) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,12) inline=true",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "  groupList [4,7) inline=true",
+      "    string \"i\" [4,5) inline=true wSpaceSkip",
+      "    token \"=\" [5,6) inline=true",
+      "    string \"1\" [6,7) inline=true",
+      "  string \"of\" [8,10) inline=true wSpaceSkip",
+      "  string \"i\" [11,12) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,12) inline=false",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "    arg[0] groupList [4,7) inline=true",
+      "      string \"i\" [4,5) inline=true wSpaceSkip",
+      "      token \"=\" [5,6) inline=true",
+      "      string \"1\" [6,7) inline=true",
+      "    arg[1] absent",
+      "  string \"i\" [11,12) inline=true wSpaceSkip"
+    ],
+    "compact": "\\sum_{i=1}i",
+    "spaced": "\\sum_{i = 1}i"
+  },
+  {
+    "source": "sum to n of k",
+    "tokens": [
+      "groupList [0,13) inline=true",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "  string \"to\" [4,6) inline=true wSpaceSkip",
+      "  string \"n\" [7,8) inline=true wSpaceSkip",
+      "  string \"of\" [9,11) inline=true wSpaceSkip",
+      "  string \"k\" [12,13) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,13) inline=true",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "  string \"to\" [4,6) inline=true wSpaceSkip",
+      "  string \"n\" [7,8) inline=true wSpaceSkip",
+      "  string \"of\" [9,11) inline=true wSpaceSkip",
+      "  string \"k\" [12,13) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,13) inline=false",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "    arg[0] absent",
+      "    arg[1] string \"n\" [7,8) inline=true wSpaceSkip",
+      "  string \"k\" [12,13) inline=true wSpaceSkip"
+    ],
+    "compact": "\\sum^{n}k",
+    "spaced": "\\sum^{n}k"
+  },
+  {
+    "source": "",
+    "tokens": [
+      "groupList [0,0) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,0) inline=true"
+    ],
+    "bound": [
+      "groupList [0,0) inline=true"
+    ],
+    "compact": "",
+    "spaced": ""
+  },
+  {
+    "source": "   ",
+    "tokens": [
+      "groupList [3,3) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,0) inline=true"
+    ],
+    "bound": [
+      "groupList [0,0) inline=true"
+    ],
+    "compact": "",
+    "spaced": ""
+  },
+  {
+    "source": "  x\t+ y  ",
+    "tokens": [
+      "groupList [2,7) inline=true",
+      "  string \"x\" [2,3) inline=true wSpaceSkip",
+      "  token \"\\t\" [3,4) inline=true",
+      "  token \"+\" [4,5) inline=true",
+      "  string \"y\" [6,7) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [2,7) inline=true",
+      "  groupList [2,5) inline=true",
+      "    string \"x\" [2,3) inline=true wSpaceSkip",
+      "    token \"\\t\" [3,4) inline=true",
+      "    token \"+\" [4,5) inline=true",
+      "  string \"y\" [6,7) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [2,7) inline=true",
+      "  groupList [2,5) inline=true",
+      "    string \"x\" [2,3) inline=true wSpaceSkip",
+      "    token \"\\t\" [3,4) inline=true",
+      "    token \"+\" [4,5) inline=true",
+      "  string \"y\" [6,7) inline=true wSpaceSkip"
+    ],
+    "compact": "x\\quad+y",
+    "spaced": "x\\quad + y"
+  },
+  {
+    "source": "a  +\r\n b ",
+    "tokens": [
+      "groupList [0,8) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"+\" [3,4) inline=true wSpaceSkip",
+      "  string \"b\" [7,8) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,8) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"+\" [3,4) inline=true wSpaceSkip",
+      "  string \"b\" [7,8) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,8) inline=true",
+      "  string \"a\" [0,1) inline=true wSpaceSkip",
+      "  token \"+\" [3,4) inline=true wSpaceSkip",
+      "  string \"b\" [7,8) inline=true wSpaceSkip"
+    ],
+    "compact": "a+b",
+    "spaced": "a + b"
+  },
+  {
+    "source": "x \"over\" y",
+    "tokens": [
+      "groupList [0,10) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  string \"over\" [3,7) inline=true wSpaceSkip explicitString",
+      "  string \"y\" [9,10) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,10) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  string \"over\" [3,7) inline=true wSpaceSkip explicitString",
+      "  string \"y\" [9,10) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,10) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  string \"over\" [3,7) inline=true wSpaceSkip explicitString",
+      "  string \"y\" [9,10) inline=true wSpaceSkip"
+    ],
+    "compact": "x over y",
+    "spaced": "x over y"
+  },
+  {
+    "source": "\\alpha + beta",
+    "tokens": [
+      "groupList [0,13) inline=true",
+      "  latex \"\\\\alpha\" [0,6) inline=true wSpaceSkip",
+      "  token \"+\" [7,8) inline=true wSpaceSkip",
+      "  token \"beta\" [9,13) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,13) inline=true",
+      "  latex \"\\\\alpha\" [0,6) inline=true wSpaceSkip",
+      "  token \"+\" [7,8) inline=true wSpaceSkip",
+      "  token \"beta\" [9,13) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,13) inline=true",
+      "  latex \"\\\\alpha\" [0,6) inline=true wSpaceSkip",
+      "  token \"+\" [7,8) inline=true wSpaceSkip",
+      "  token \"beta\" [9,13) inline=true wSpaceSkip"
+    ],
+    "compact": "\\alpha+\\beta",
+    "spaced": "\\alpha + \\beta"
+  },
+  {
+    "source": "sum i=1 to n of sum j=1 to i of a_j",
+    "tokens": [
+      "groupList [0,35) inline=true",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "  string \"i\" [4,5) inline=true wSpaceSkip",
+      "  token \"=\" [5,6) inline=true",
+      "  string \"1\" [6,7) inline=true",
+      "  string \"to\" [8,10) inline=true wSpaceSkip",
+      "  string \"n\" [11,12) inline=true wSpaceSkip",
+      "  string \"of\" [13,15) inline=true wSpaceSkip",
+      "  token \"sum\" [16,19) inline=false wSpaceSkip",
+      "  string \"j\" [20,21) inline=true wSpaceSkip",
+      "  token \"=\" [21,22) inline=true",
+      "  string \"1\" [22,23) inline=true",
+      "  string \"to\" [24,26) inline=true wSpaceSkip",
+      "  string \"i\" [27,28) inline=true wSpaceSkip",
+      "  string \"of\" [29,31) inline=true wSpaceSkip",
+      "  string \"a\" [32,33) inline=true wSpaceSkip",
+      "  token \"_\" [33,34) inline=false",
+      "  string \"j\" [34,35) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,35) inline=true",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "  groupList [4,7) inline=true",
+      "    string \"i\" [4,5) inline=true wSpaceSkip",
+      "    token \"=\" [5,6) inline=true",
+      "    string \"1\" [6,7) inline=true",
+      "  string \"to\" [8,10) inline=true wSpaceSkip",
+      "  string \"n\" [11,12) inline=true wSpaceSkip",
+      "  string \"of\" [13,15) inline=true wSpaceSkip",
+      "  token \"sum\" [16,19) inline=false wSpaceSkip",
+      "  groupList [20,23) inline=true",
+      "    string \"j\" [20,21) inline=true wSpaceSkip",
+      "    token \"=\" [21,22) inline=true",
+      "    string \"1\" [22,23) inline=true",
+      "  string \"to\" [24,26) inline=true wSpaceSkip",
+      "  string \"i\" [27,28) inline=true wSpaceSkip",
+      "  string \"of\" [29,31) inline=true wSpaceSkip",
+      "  groupList [32,35) inline=true",
+      "    string \"a\" [32,33) inline=true wSpaceSkip",
+      "    token \"_\" [33,34) inline=false",
+      "    string \"j\" [34,35) inline=true"
+    ],
+    "bound": [
+      "groupList [0,35) inline=false",
+      "  token \"sum\" [0,3) inline=false wSpaceSkip",
+      "    arg[0] groupList [4,7) inline=true",
+      "      string \"i\" [4,5) inline=true wSpaceSkip",
+      "      token \"=\" [5,6) inline=true",
+      "      string \"1\" [6,7) inline=true",
+      "    arg[1] string \"n\" [11,12) inline=true wSpaceSkip",
+      "  token \"sum\" [16,19) inline=false wSpaceSkip",
+      "    arg[0] groupList [20,23) inline=true",
+      "      string \"j\" [20,21) inline=true wSpaceSkip",
+      "      token \"=\" [21,22) inline=true",
+      "      string \"1\" [22,23) inline=true",
+      "    arg[1] string \"i\" [27,28) inline=true wSpaceSkip",
+      "  groupList [32,35) inline=false",
+      "    token \"_\" [33,34) inline=false",
+      "      arg[0] string \"a\" [32,33) inline=true wSpaceSkip",
+      "      arg[1] string \"j\" [34,35) inline=true"
+    ],
+    "compact": "\\sum_{i=1}^{n}\\sum_{j=1}^{i}a_{j}",
+    "spaced": "\\sum_{i = 1}^{n}\\sum_{j = 1}^{i}a_{j}"
+  },
+  {
+    "source": "int 0 to 1",
+    "tokens": [
+      "groupList [0,10) inline=true",
+      "  token \"int\" [0,3) inline=false wSpaceSkip",
+      "  string \"0\" [4,5) inline=true wSpaceSkip",
+      "  string \"to\" [6,8) inline=true wSpaceSkip",
+      "  string \"1\" [9,10) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,10) inline=true",
+      "  token \"int\" [0,3) inline=false wSpaceSkip",
+      "  string \"0\" [4,5) inline=true wSpaceSkip",
+      "  string \"to\" [6,8) inline=true wSpaceSkip",
+      "  string \"1\" [9,10) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,10) inline=false",
+      "  token \"int\" [0,3) inline=false wSpaceSkip",
+      "    arg[0] string \"0\" [4,5) inline=true wSpaceSkip",
+      "    arg[1] string \"1\" [9,10) inline=true wSpaceSkip"
+    ],
+    "compact": "\\int_{0}^{1}",
+    "spaced": "\\int_{0}^{1}"
+  },
+  {
+    "source": "prod of x",
+    "tokens": [
+      "groupList [0,9) inline=true",
+      "  token \"prod\" [0,4) inline=false wSpaceSkip",
+      "  string \"of\" [5,7) inline=true wSpaceSkip",
+      "  string \"x\" [8,9) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,9) inline=true",
+      "  token \"prod\" [0,4) inline=false wSpaceSkip",
+      "  string \"of\" [5,7) inline=true wSpaceSkip",
+      "  string \"x\" [8,9) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "groupList [0,9) inline=false",
+      "  token \"prod\" [0,4) inline=false wSpaceSkip",
+      "    arg[0] absent",
+      "    arg[1] absent",
+      "  string \"x\" [8,9) inline=true wSpaceSkip"
+    ],
+    "compact": "\\prod x",
+    "spaced": "\\prod x"
+  },
+  {
+    "source": "{: x & x>=0 // -x & x<0 :}",
+    "tokens": [
+      "groupList [0,26) inline=true",
+      "  token \"{:\" [0,2) inline=true open wSpaceSkip",
+      "  string \"x\" [3,4) inline=true wSpaceSkip",
+      "  token \"&\" [5,6) inline=true wSpaceSkip",
+      "  string \"x\" [7,8) inline=true wSpaceSkip",
+      "  token \">=\" [8,10) inline=true",
+      "  string \"0\" [10,11) inline=true",
+      "  token \"//\" [12,14) inline=true wSpaceSkip",
+      "  token \"-\" [15,16) inline=true wSpaceSkip",
+      "  string \"x\" [16,17) inline=true",
+      "  token \"&\" [18,19) inline=true wSpaceSkip",
+      "  string \"x\" [20,21) inline=true wSpaceSkip",
+      "  token \"<\" [21,22) inline=true",
+      "  string \"0\" [22,23) inline=true",
+      "  token \":}\" [24,26) inline=true close wSpaceSkip"
+    ],
+    "grouped": [
+      "bracketedGroup [0,26) inline=true",
+      "  opening token \"{:\" [0,2) inline=true open wSpaceSkip",
+      "  arg[0] groupList [3,23) inline=true",
+      "    string \"x\" [3,4) inline=true wSpaceSkip",
+      "    token \"&\" [5,6) inline=true wSpaceSkip",
+      "    groupList [7,11) inline=true",
+      "      string \"x\" [7,8) inline=true wSpaceSkip",
+      "      token \">=\" [8,10) inline=true",
+      "      string \"0\" [10,11) inline=true",
+      "    token \"//\" [12,14) inline=true wSpaceSkip",
+      "    groupList [15,17) inline=true",
+      "      token \"-\" [15,16) inline=true wSpaceSkip",
+      "      string \"x\" [16,17) inline=true",
+      "    token \"&\" [18,19) inline=true wSpaceSkip",
+      "    groupList [20,23) inline=true",
+      "      string \"x\" [20,21) inline=true wSpaceSkip",
+      "      token \"<\" [21,22) inline=true",
+      "      string \"0\" [22,23) inline=true",
+      "  closing token \":}\" [24,26) inline=true close wSpaceSkip"
+    ],
+    "bound": [
+      "bracketedGroup [0,26) inline=true",
+      "  opening token \"{:\" [0,2) inline=true open wSpaceSkip",
+      "  arg[0] groupList [3,23) inline=true",
+      "    string \"x\" [3,4) inline=true wSpaceSkip",
+      "    token \"&\" [5,6) inline=true wSpaceSkip",
+      "    groupList [7,11) inline=true",
+      "      string \"x\" [7,8) inline=true wSpaceSkip",
+      "      token \">=\" [8,10) inline=true",
+      "      string \"0\" [10,11) inline=true",
+      "    token \"//\" [12,14) inline=true wSpaceSkip",
+      "    groupList [15,17) inline=true",
+      "      token \"-\" [15,16) inline=true wSpaceSkip",
+      "      string \"x\" [16,17) inline=true",
+      "    token \"&\" [18,19) inline=true wSpaceSkip",
+      "    groupList [20,23) inline=true",
+      "      string \"x\" [20,21) inline=true wSpaceSkip",
+      "      token \"<\" [21,22) inline=true",
+      "      string \"0\" [22,23) inline=true",
+      "  closing token \":}\" [24,26) inline=true close wSpaceSkip"
+    ],
+    "compact": "\\begin{cases}x&x\\geq0\\\\-x&x<0\\end{cases}",
+    "spaced": "\\begin{cases} x & x \\geq 0 \\\\  - x & x < 0 \\end{cases}"
+  },
+  {
+    "source": "[: a & b //",
+    "tokens": [
+      "groupList [0,11) inline=true",
+      "  token \"[:\" [0,2) inline=true open wSpaceSkip",
+      "  string \"a\" [3,4) inline=true wSpaceSkip",
+      "  token \"&\" [5,6) inline=true wSpaceSkip",
+      "  string \"b\" [7,8) inline=true wSpaceSkip",
+      "  token \"//\" [9,11) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "bracketedGroup [0,11) inline=true",
+      "  opening token \"[:\" [0,2) inline=true open wSpaceSkip",
+      "  arg[0] groupList [3,11) inline=true",
+      "    string \"a\" [3,4) inline=true wSpaceSkip",
+      "    token \"&\" [5,6) inline=true wSpaceSkip",
+      "    string \"b\" [7,8) inline=true wSpaceSkip",
+      "    token \"//\" [9,11) inline=true wSpaceSkip",
+      "  closing token \":]\" [11,11) inline=true close"
+    ],
+    "bound": [
+      "bracketedGroup [0,11) inline=true",
+      "  opening token \"[:\" [0,2) inline=true open wSpaceSkip",
+      "  arg[0] groupList [3,11) inline=true",
+      "    string \"a\" [3,4) inline=true wSpaceSkip",
+      "    token \"&\" [5,6) inline=true wSpaceSkip",
+      "    string \"b\" [7,8) inline=true wSpaceSkip",
+      "    token \"//\" [9,11) inline=true wSpaceSkip",
+      "  closing token \":]\" [11,11) inline=true close"
+    ],
+    "compact": "\\begin{matrix}a&b\\\\\\end{matrix}",
+    "spaced": "\\begin{matrix}a & b \\\\ \\end{matrix}"
+  },
+  {
+    "source": "x\t\ty",
+    "tokens": [
+      "groupList [0,4) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"\\t\\t\" [1,3) inline=true",
+      "  string \"y\" [3,4) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,4) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"\\t\\t\" [1,3) inline=true",
+      "  string \"y\" [3,4) inline=true"
+    ],
+    "bound": [
+      "groupList [0,4) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"\\t\\t\" [1,3) inline=true",
+      "  string \"y\" [3,4) inline=true"
+    ],
+    "compact": "x\\qquad y",
+    "spaced": "x\\qquad y"
+  },
+  {
+    "source": "\"sum i=1\"",
+    "tokens": [
+      "groupList [0,9) inline=true",
+      "  string \"sum i=1\" [1,8) inline=true wSpaceSkip explicitString"
+    ],
+    "grouped": [
+      "string \"sum i=1\" [1,8) inline=true wSpaceSkip explicitString"
+    ],
+    "bound": [
+      "string \"sum i=1\" [1,8) inline=true wSpaceSkip explicitString"
+    ],
+    "compact": "sum i=1",
+    "spaced": "sum i=1"
+  },
+  {
+    "source": "\"unterminated",
+    "tokens": [
+      "groupList [0,13) inline=true",
+      "  string \"unterminated\" [1,13) inline=true wSpaceSkip explicitString"
+    ],
+    "grouped": [
+      "string \"unterminated\" [1,13) inline=true wSpaceSkip explicitString"
+    ],
+    "bound": [
+      "string \"unterminated\" [1,13) inline=true wSpaceSkip explicitString"
+    ],
+    "compact": "unterminated",
+    "spaced": "unterminated"
+  },
+  {
+    "source": "$",
+    "tokens": [
+      "groupList [0,1) inline=true",
+      "  string \"\" [1,1) inline=true wSpaceSkip escChar"
+    ],
+    "grouped": [
+      "string \"\" [1,1) inline=true wSpaceSkip escChar"
+    ],
+    "bound": [
+      "string \"\" [1,1) inline=true wSpaceSkip escChar"
+    ],
+    "compact": "",
+    "spaced": ""
+  },
+  {
+    "source": "$[x$]",
+    "tokens": [
+      "groupList [0,5) inline=true",
+      "  string \"[\" [1,2) inline=true wSpaceSkip escChar",
+      "  string \"x\" [2,3) inline=true",
+      "  string \"]\" [4,5) inline=true escChar"
+    ],
+    "grouped": [
+      "groupList [1,5) inline=true",
+      "  string \"[\" [1,2) inline=true wSpaceSkip escChar",
+      "  string \"x\" [2,3) inline=true",
+      "  string \"]\" [4,5) inline=true escChar"
+    ],
+    "bound": [
+      "groupList [1,5) inline=true",
+      "  string \"[\" [1,2) inline=true wSpaceSkip escChar",
+      "  string \"x\" [2,3) inline=true",
+      "  string \"]\" [4,5) inline=true escChar"
+    ],
+    "compact": "[x]",
+    "spaced": "[x]"
+  },
+  {
+    "source": "\\,x",
+    "tokens": [
+      "groupList [0,3) inline=true",
+      "  latex \"\\\\,\" [0,2) inline=true wSpaceSkip",
+      "  string \"x\" [2,3) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,3) inline=true",
+      "  latex \"\\\\,\" [0,2) inline=true wSpaceSkip",
+      "  string \"x\" [2,3) inline=true"
+    ],
+    "bound": [
+      "groupList [0,3) inline=true",
+      "  latex \"\\\\,\" [0,2) inline=true wSpaceSkip",
+      "  string \"x\" [2,3) inline=true"
+    ],
+    "compact": "\\,x",
+    "spaced": "\\,x"
+  },
+  {
+    "source": "\\foo12",
+    "tokens": [
+      "groupList [0,6) inline=true",
+      "  latex \"\\\\foo\" [0,4) inline=true wSpaceSkip",
+      "  string \"12\" [4,6) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,6) inline=true",
+      "  latex \"\\\\foo\" [0,4) inline=true wSpaceSkip",
+      "  string \"12\" [4,6) inline=true"
+    ],
+    "bound": [
+      "groupList [0,6) inline=true",
+      "  latex \"\\\\foo\" [0,4) inline=true wSpaceSkip",
+      "  string \"12\" [4,6) inline=true"
+    ],
+    "compact": "\\foo12",
+    "spaced": "\\foo12"
+  },
+  {
+    "source": "sqrt [",
+    "tokens": [
+      "groupList [0,6) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "  token \"[\" [5,6) inline=true open wSpaceSkip"
+    ],
+    "grouped": [
+      "groupList [0,6) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "  bracketedGroup [5,6) inline=true",
+      "    opening token \"[\" [5,6) inline=true open wSpaceSkip",
+      "    arg[0] groupList [6,6) inline=true",
+      "    closing token \"]\" [6,6) inline=true close"
+    ],
+    "bound": [
+      "groupList [0,6) inline=true",
+      "  token \"sqrt\" [0,4) inline=true wSpaceSkip",
+      "    arg[0] bracketedGroup [5,6) inline=true",
+      "      opening token \"[\" [5,6) inline=true open wSpaceSkip",
+      "      arg[0] groupList [6,6) inline=true",
+      "      closing token \"]\" [6,6) inline=true close"
+    ],
+    "compact": "\\sqrt{}",
+    "spaced": " \\sqrt{} "
+  },
+  {
+    "source": "x)",
+    "tokens": [
+      "groupList [0,2) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \")\" [1,2) inline=true close",
+      "    qualifier token \"r\" [1,1) inline=true"
+    ],
+    "grouped": [
+      "bracketedGroup [0,2) inline=true",
+      "  opening token \".\" [0,0) inline=true open",
+      "    qualifier token \"l\" [0,0) inline=true",
+      "  arg[0] string \"x\" [0,1) inline=true wSpaceSkip",
+      "  closing token \")\" [1,2) inline=true close",
+      "    qualifier token \"r\" [1,1) inline=true"
+    ],
+    "bound": [
+      "bracketedGroup [0,2) inline=true",
+      "  opening token \".\" [0,0) inline=true open",
+      "    qualifier token \"l\" [0,0) inline=true",
+      "  arg[0] string \"x\" [0,1) inline=true wSpaceSkip",
+      "  closing token \")\" [1,2) inline=true close",
+      "    qualifier token \"r\" [1,1) inline=true"
+    ],
+    "compact": "\\left.x\\right)",
+    "spaced": "\\left.x\\right)"
+  },
+  {
+    "source": "x^",
+    "tokens": [
+      "groupList [0,2) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"^\" [1,2) inline=false"
+    ],
+    "grouped": [
+      "groupList [0,2) inline=true",
+      "  string \"x\" [0,1) inline=true wSpaceSkip",
+      "  token \"^\" [1,2) inline=false"
+    ],
+    "bound": [
+      "groupList [0,2) inline=false",
+      "  token \"^\" [1,2) inline=false",
+      "    arg[0] string \"x\" [0,1) inline=true wSpaceSkip",
+      "    arg[1] groupList [2,2) inline=true"
+    ],
+    "compact": "x^{}",
+    "spaced": "x^{}"
+  },
+  {
+    "source": "alpha2",
+    "tokens": [
+      "groupList [0,6) inline=true",
+      "  token \"alpha\" [0,5) inline=true wSpaceSkip",
+      "  string \"2\" [5,6) inline=true"
+    ],
+    "grouped": [
+      "groupList [0,6) inline=true",
+      "  token \"alpha\" [0,5) inline=true wSpaceSkip",
+      "  string \"2\" [5,6) inline=true"
+    ],
+    "bound": [
+      "groupList [0,6) inline=true",
+      "  token \"alpha\" [0,5) inline=true wSpaceSkip",
+      "  string \"2\" [5,6) inline=true"
+    ],
+    "compact": "\\alpha2",
+    "spaced": "\\alpha2"
+  },
+  {
+    "source": "hatxy",
+    "tokens": [
+      "groupList [0,5) inline=true",
+      "  string \"hatxy\" [0,5) inline=true wSpaceSkip"
+    ],
+    "grouped": [
+      "string \"hatxy\" [0,5) inline=true wSpaceSkip"
+    ],
+    "bound": [
+      "string \"hatxy\" [0,5) inline=true wSpaceSkip"
+    ],
+    "compact": "hatxy",
+    "spaced": "hatxy"
+  },
+  {
+    "source": "l?x r.",
+    "tokens": [
+      "groupList [0,6) inline=true",
+      "  string \"?\" [1,2) inline=true open wSpaceSkip unexpected",
+      "    qualifier token \"l\" [0,1) inline=true",
+      "  string \"x\" [2,3) inline=true",
+      "  token \".\" [5,6) inline=true close wSpaceSkip",
+      "    qualifier token \"r\" [4,5) inline=true"
+    ],
+    "grouped": [
+      "bracketedGroup [1,6) inline=true",
+      "  opening string \"?\" [1,2) inline=true open wSpaceSkip unexpected",
+      "    qualifier token \"l\" [0,1) inline=true",
+      "  arg[0] string \"x\" [2,3) inline=true",
+      "  closing token \".\" [5,6) inline=true close wSpaceSkip",
+      "    qualifier token \"r\" [4,5) inline=true"
+    ],
+    "bound": [
+      "bracketedGroup [1,6) inline=true",
+      "  opening string \"?\" [1,2) inline=true open wSpaceSkip unexpected",
+      "    qualifier token \"l\" [0,1) inline=true",
+      "  arg[0] string \"x\" [2,3) inline=true",
+      "  closing token \".\" [5,6) inline=true close wSpaceSkip",
+      "    qualifier token \"r\" [4,5) inline=true"
+    ],
+    "compact": "?x\\right.",
+    "spaced": "?x\\right."
+  },
+  {
+    "source": "α",
+    "tokens": [
+      "groupList [0,1) inline=true",
+      "  string \"α\" [0,1) inline=false wSpaceSkip outOfRange"
+    ],
+    "grouped": [
+      "string \"α\" [0,1) inline=false wSpaceSkip outOfRange"
+    ],
+    "bound": [
+      "string \"α\" [0,1) inline=false wSpaceSkip outOfRange"
+    ],
+    "compact": "α",
+    "spaced": "α"
+  }
+]

@@ -1,0 +1,27 @@
+# Squares over $RR$
+
+For   x in RR   we have
+
+  x^2 >= 0
+
+**Proof.** Consider the sign of $x$.
+
+1. For $x >= 0$, the product $x*x$ is nonnegative.
+2. Otherwise $-x > 0$ and $(-x)^2 = x^2$.
+
+| Map | Value at $x = 2$ |
+| --- | ---: |
+| $x |-> x^2$ | $4$ |
+| $x |-> -x$ | $-2$ |
+
+> The same argument applies to $y in RR$.
+
+Spaces change the grouping in `sqrt`. Compare $sqrt x+1$ and $sqrt x + 1$.
+
+```text
+Compare $sqrt x+1$ and $sqrt x + 1$.
+```
+
+$$
+[: 1 & 0 // 0 & 1 :]
+$$

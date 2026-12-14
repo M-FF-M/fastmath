@@ -1,0 +1,479 @@
+# FastMath development plan
+
+**Goal** — Open a Markdown document with FastMath formulas in VS Code, type into the
+source and see the result beside it immediately. Export a complete LaTeX document
+only on request. Reuse the same parser and preview in the static browser editor.
+
+**Status** — All 47 chunks are complete. This session took **55 min 57 s**
+through final verification, within the 90-minute limit. A3 through F3 took
+**47 min 17 s** and the cross-checks and fixes after F3 took **8 min 40 s**.
+
+| Milestone | Status | Measured time |
+| --- | --- | ---: |
+| [Record current parser behavior](#a-capture-the-current-behavior) | Complete | 7 min 11 s |
+| [Replace the formula parser with TypeScript](#b-port-the-formula-parser) | Complete | 5 min 53 s |
+| [Parse mixed documents](#c-parse-full-documents) | Complete | 6 min 39 s |
+| [Preview and highlight in VS Code](#d-deliver-the-vs-code-preview-and-highlighting) | Complete | 13 min 40 s |
+| [Export, compile and package](#e-export-compile-and-package-the-extension) | Complete | 14 min 22 s |
+| [Build the static editor](#f-static-browser-editor-second-priority) | Complete | 4 min 48 s |
+
+The total for the 47 chunks is **52 min 33 s**, including 5 min 16 s for A1
+and A2 in the previous session. The remaining estimate is **0 min**.
+
+## Parser behavior for review
+
+The TypeScript and original JavaScript parsers give identical results for
+the examples below. These are review findings. The syntax is unchanged.
+The first three rows deserve particular attention because they can change the
+meaning or lose input without a parser warning.
+
+| Input | Current LaTeX | Review point |
+| --- | --- | --- |
+| `[x+y]^2` | `x+y^{2}` | Only the last term is squared. The same issue affects subscripts. Use `(x+y)^2`. |
+| `sum a to b to c of d` | `\sum_{a}^{c}d` | The middle bound disappears. A repeated marker could warrant a diagnostic. |
+| `l[xr]` | `\left[xr}` | The word `xr` consumes the closing qualifier. The ordinary group closer leaves mismatched TeX. Use `l[x r]`. |
+| `l\|\|x r\|\|` | `\left\lVert\rVert x\right\lVert\rVert` | Both delimiters are emitted at each end. Use `norm x`. |
+| `sum i=1 "to" n "of" x` | `\sum_{i=1}^{n}x` | Quoted markers still bind limits. |
+| `sum i=1 to n i^2` | `\sum_{i=1}^{n i^{2}}` | Without `of`, the summand becomes part of the upper bound. |
+| `a over sqrt b` | `\frac{a}{\sqrt{}}b` | The denominator gets only the keyword. Use `a over [sqrt b]`. |
+| `sqrt sqrt x` | `\sqrt{\sqrt{}}x` | The inner root has an empty argument. Use `sqrt [sqrt x]`. |
+| `x^ 2+1` | `x^{}2+1` | A space on one side of the operator leaves its exponent empty. Use `x^2+1` or `x^[2+1]`. |
+| `x^2_i` | `{x^{2}}_{i}` | Reversing the usual `x_i^2` order attaches the index to the entire power. |
+| `hatx^2` | `\hat{x}^{2}` | An attached letter completes the accent. With a space, `hat x^2` yields `\hat{x^{2}}`. |
+| `bb [1]` | `\mathbb{1}` | The digit test sees brackets. Plain `bb1` gives `\mathbbm{1}`, which needs the `bbm` package. |
+| `\frac{a}{b}` | `\frac\left\{a\right\}\left\{b\right\}` | Direct commands pass through, but their braces are parsed. Use `\frac[a][b]`. |
+
+Two other conventions are intentional in the original syntax. Tabs produce
+spacing commands, so a tab immediately after `sqrt` can become its argument.
+The pairs `epsilon` and `varepsilon`, and `phi` and `varphi`, exchange the
+corresponding TeX command names.
+
+## Progress on 2026-12-14
+
+- A3 and A4 cover all 280 spellings in both output modes, with 56 detailed
+  fixtures. A clean install, strict type check, build and Node tests passed.
+- B1–B9 moved the formula parser to strict TypeScript. The original scripts live in
+  [tests/legacy](tests/legacy) for differential testing only. Both implementations
+  agreed on every recorded input, its typing prefixes and 5,000 cases from seed
+  `0xf45a71`. A failing nested-bound case (`sqrt sum i to n of k`) was fixed
+  before switching. Keep the existing double-delimiter output for `l||x r||`
+  for compatibility until a separate syntax review.
+- C1 selected `@lezer/markdown` 1.8.3. The nested list, fenced code and inline
+  extension trial retained offsets, including math inside a link label. Its
+  table rule split `$x |-> y$` across cells and missing references were parsed
+  as links. The document layer protects formula pipes and preserves the
+  brackets around unresolved references.
+  The two transitive packages are `@lezer/common` and `@lezer/highlight`.
+  Together the three unbundled JavaScript modules occupy about 201 KiB.
+- C2–C9 added the shared document parser, dollar and whitespace delimiters,
+  explicit-only mode, original UTF-16 offsets, table pipe protection, display
+  wrappers and recoverable diagnostics. The [example proof](examples/squares.fmmd)
+  and README snippets pass the mixed-document tests. All 95 checks at this stage passed.
+- D1–D12 delivered a bundled side-by-side VS Code preview, incremental DOM
+  updates, Markdown and math highlighting and source diagnostics. The real
+  VS Code 1.150.0 test host verified unsaved edits, undo, switching documents,
+  warning locations and correction. A 375 px Edge test confirmed literal HTML,
+  nested lists, tables and recovery from unsupported formulas. TextMate scopes
+  were checked with the installed light and dark themes. Renaming to `.md` disabled the
+  FastMath commands in the host.
+- KaTeX 0.19.1 rendered 274 of 280 original token examples directly. The preview
+  uses `\middle` for `\midd`, fixed-size double brackets and the same dotted
+  unions as the TeX preamble, giving **279 of 280** after the final review.
+  The remaining `lims` example needs a preceding operator. Numeric `\mathbbm`
+  also requires TeX. Both get a local warning. Parser output stays unchanged.
+- D9 measured 52 ms at the 95th percentile from update to paint acknowledgement.
+  With diagnostics enabled, a second run timed the entire edit request through
+  the webview's second animation frame. On an i7-1260P, 100 edits after five
+  warm-ups in a 1,000-line file with 200 formulas took 32 ms median, 40 ms
+  at p95 and 358 ms maximum. Fifty edits reused cached math and fifty typeset
+  one new formula each. The final clean-build run measured **32 ms median,
+  44 ms at p95 and 483 ms maximum**. The percentile target was met, with
+  occasional slower edits. The benchmark includes VS Code and browser
+  scheduling. It does not isolate a cause for the slowest edit.
+  Run `npm run test:host -- --bench` to repeat.
+- E1–E4 added standalone TeX export, text escaping, code, tables, links,
+  formula wrappers and conditional font packages. The sample and vocabulary
+  documents compiled with TeX Live 2023 pdfLaTeX, with shell escape disabled.
+  The vocabulary test covers all 280 commands and fails on missing glyphs
+  or font warnings. It caught the default script font dropping lowercase letters.
+- E5–E7 added the two title actions, per-document mode picker, overwrite
+  prompts, dirty target protection and trusted workspace build checks.
+  The VS Code test host confirmed an explicit export included unsaved text
+  without saving the source. Save and mode changes wrote no TeX file.
+  A test double verified focus, trust and missing Workshop behavior.
+- E8–E9 tested LaTeX Workshop 10.20.1 with a second standalone root open.
+  Only the requested PDF appeared. Changing a watched output separately
+  rebuilt it with `onFileChange` and left it alone with `never`. An unavailable
+  test engine left the TeX intact. Test settings applied to a disposable
+  profile only. The 17-formula sample rendered without errors in the host.
+  The Edge preview and Workshop PDF agreed on the two different radical
+  groupings, title, numbered proof, quote, table, literal code and matrix.
+  The test recipe used pdfLaTeX with shell escape disabled, T1 font encoding,
+  `amsmath` and `amssymb`.
+- E10 packaged the extension with local fonts, licenses, grammar and webview
+  bundles. The distributable now lives in [downloads/fastmath.vsix](downloads/fastmath.vsix).
+  A fresh VS Code profile loaded the installed
+  copy without Workshop, reported an unsupported command, cleared the warning
+  and exported on request. The source checkout was excluded from activation.
+- F1–F3 built `dist/web/`. The standalone editor loads the example, handles
+  unsaved changes and offers local source and TeX downloads. Headless Edge
+  loaded it under `/fastmath/` at 1366×800, 390×844 and 320×640. Tests checked
+  focus, overflow, the local fonts, error recovery, UTF-8 BOM and CRLF round
+  trips, the save shortcut and equality with the same TeX exporter used by
+  VS Code. No website or extension was published.
+
+### Timing method
+
+Each row measures elapsed time from the previous checkpoint through that
+chunk's focused checks. The estimates reflect what was expected when work
+on each chunk started. The TypeScript port took under six minutes, so the
+remaining estimates were reduced to 4–10 minutes apiece starting with C1.
+Timings apply to this machine and repository. Packaging used a temporary
+Node 22.16.0 and VSCE 3.6.2 installation. These tools are outside the runtime
+dependency tree.
+
+## Design
+
+| Decision | Recommendation |
+| --- | --- |
+| File type | Use `notes.fmmd` for FastMath Markdown, with VS Code language ID `fastmath`. |
+| Markdown | Start with CommonMark and add GitHub-style pipe tables. Keep Markdown headings, lists, links and code. |
+| Math | Support both dollar delimiters and whitespace shortcuts. Give ambiguous documents an explicit-only mode. |
+| Parser | Port to strict TypeScript in small steps. Require compatibility with the original JavaScript before switching over. |
+| Preview | Render formulas locally with KaTeX. Update the open preview from unsaved edits. |
+| Export | Default to **Export to .tex**. An adjacent arrow selects **Export & Compile** for subsequent clicks. |
+
+### Why `.fmmd`
+
+[GitHub renders `.mmd` as Mermaid](https://docs.github.com/en/repositories/working-with-files/using-files/working-with-non-code-files#displaying-mermaid-files),
+and [Mathpix Markdown](https://mathpix.com/docs/mathpix-markdown/how-to-mmd-vscode)
+already uses it in VS Code. The shorter `.fmd` also has an existing use for
+[Ansys FM databases](https://ansyshelp.ansys.com/public/Views/Secured/corp/v242/en/discovery/UDA/user_manual/general/topics/c_settings_file.html).
+I found no comparable conflict for `.fmmd`. It adds two letters to `.md`.
+Register only `.fmmd` and leave `.md`, `.mmd` and `.tex` associations alone.
+
+## Document syntax
+
+The following two inputs produce the same paragraph and display formula.
+The second example contains literal spaces.
+
+```text
+# Squares
+
+For $x in RR$ we have
+
+$$
+x^2 >= 0
+$$
+
+This also holds for zero.
+```
+
+```text
+# Squares
+
+For   x in RR   we have
+
+  x^2 >= 0
+
+This also holds for zero.
+```
+
+### Boundaries and precedence
+
+1. **Protect Markdown structure.** Keep fenced code, inline code, link destinations,
+   autolinks and raw HTML tags literal with respect to math. Respect list and quote
+   structure before interpreting indentation. Allow inline math in headings, ordinary
+   prose, link labels and [table cells](https://github.github.com/gfm/#tables-extension-).
+   Identify math before splitting cells so `$x |-> x^2$` stays in one column.
+2. **Explicit display math.** Accept `$$x^2$$` on a line by itself or paired `$$`
+   lines surrounding a block. Allow these inside lists and quotes after removing
+   their Markdown prefixes. Allow adjacent prose. Treat an unmatched
+   opener as literal text so it cannot hide later sections.
+3. **Indented display math.** At the top level, recognize a run of nonblank lines
+   each starting with at least two ASCII spaces or a tab. Require a blank or
+   whitespace-only line on each side, counting file boundaries. Strip one prefix
+   of two spaces or one tab per line. Preserve the remaining input, including tabs.
+   If a line lacks the prefix or the block is a Markdown heading, list, quote,
+   table or fence, let Markdown handle the block. Use `$$` to resolve ambiguity.
+4. **Inline dollars.** Pair single unescaped `$` signs on one line. Require nonblank
+   content, no whitespace just inside the pair and no digit immediately after the
+   closing dollar. Thus `$5 and $10` stays prose. Use `\$` for a literal dollar.
+5. **Inline spaces.** Pair runs of exactly three ASCII spaces within one line of
+   prose. Require text on both outer sides and nonempty content. Preserve normal
+   word spacing around the result, with no added gap before closing punctuation.
+   Leave longer runs, unmatched runs and leading or trailing whitespace to Markdown.
+   Use dollars at line boundaries. Explicit math takes precedence and delimiters
+   inside a recognized formula never start nested math.
+
+**How this affects Markdown.** CommonMark permits up to three leading spaces
+in many blocks. [Four spaces](https://spec.commonmark.org/0.31.2/#indented-code-blocks)
+or a [leading tab](https://spec.commonmark.org/0.31.2/#tabs) can start indented code.
+Blank lines alone cannot disambiguate these cases. Also, [two or more trailing spaces](https://spec.commonmark.org/0.31.2/#hard-line-breaks)
+can create a hard break. The shortcuts deliberately give eligible isolated
+blocks to math in `.fmmd` files. Indented prose and aligned columns can also look like
+math. Use fenced code for literal blocks. For imported Markdown, use a first-line
+`<!-- fastmath explicit -->` directive to disable both whitespace shortcuts and
+restore ordinary indentation throughout that file. Omit the directive from preview
+and export. Storing this choice in the source keeps all three consumers consistent.
+
+### Formula compatibility and escaping
+
+Check the [parser](src/parser/parser.ts) and [symbol table](src/parser/symbols.ts)
+against the [frozen JavaScript](tests/legacy/). The [README](README.md) contains tentative ideas.
+Keep the standalone `parseMath` behavior, including its existing `$` escape, both
+spacing modes and automatic recovery from incomplete input.
+
+Use **`§` as the one-character escape in document formulas**. It is absent from
+the current token table and leaves backslashes available for direct TeX commands.
+For example, `$a§*b$` passes the equivalent of `a$*b` to the old parser and yields
+`a*b`. Ordinary `$a*b$` yields `a\cdot b`. Recognize escapes during scanning, skip
+quoted strings and preserve direct TeX such as `\$`. Use `§` in all document math
+forms. Also accept the legacy `$` escape inside a multiline `$$` block, where a
+single dollar cannot end the block. Test both spellings. Never rewrite prose.
+
+The document layer supplies the display environment. Keep newlines as formula
+whitespace, `//` as an explicit row break and `&` as alignment. Use `aligned` for
+top-level alignment and `gathered` for multiple unaligned rows. Ignore separators
+inside matrices, cases, strings and escapes when deciding on a wrapper.
+
+These examples were checked against the original JavaScript with default spacing.
+
+| Formula input | Expected LaTeX |
+| --- | --- |
+| `sqrt x+1` | `\sqrt{x+1}` |
+| `sqrt x + 1` | `\sqrt{x}+1` |
+| `sqrt [x + 1]` | `\sqrt{x+1}` |
+| `a over b+c` | `\frac{a}{b+c}` |
+| `a over b + c` | `\frac{a}{b}+c` |
+| `sum i=1 to n of i^2` | `\sum_{i=1}^{n}i^{2}` |
+| `[: 1 & 0 // 0 & 1 :]` | `\begin{matrix}1&0\\0&1\end{matrix}` |
+| `a over` | `\frac{a}{}` |
+| `(x` | `\left(x\right.` |
+
+## Architecture and maintenance
+
+Keep one TypeScript project. The following directories describe responsibilities,
+with no separate npm packages or services required.
+
+| Area | Responsibility |
+| --- | --- |
+| `src/parser/` | Pure formula tokenizer, grouping, argument binding and LaTeX generation. Expose `parseMath` and `parseFormula` with tokens and intermediate trees. The document layer adds diagnostics. |
+| `src/document/` | Parse Markdown and math boundaries once per source version. Keep authored text, source ranges and inline or display mode for each formula. |
+| `src/preview/` | Turn document nodes into HTML elements and render math. Share this code and its styles between the webview and browser. |
+| `src/export/` | Convert the same document tree into a complete LaTeX string on request. Keep output-specific macros and package choices here. |
+| `src/extension/` | Own the VS Code commands, preview panel, document cache, highlighting, file writes and optional Workshop integration. |
+| `src/web/` | Provide a textarea, preview and local file controls for the static site. |
+
+Keep half-open UTF-16 ranges `[start, end)` in original source coordinates. Record
+offsets through CRLF handling, removed prefixes and escapes. Preserve lexical tokens
+before grouping or argument binding mutates them. Zero-width recovery nodes should
+never color real text. The parser's `inline` flag controls grouping in LaTeX and is
+independent of inline versus display mode in the document.
+
+### Dependencies
+
+- The two direct runtime libraries are [Lezer Markdown](https://github.com/lezer-parser/markdown)
+  and KaTeX. The document layer uses Lezer's source positions, block and inline
+  hooks and table extension. It handles unresolved references and pipes inside
+  table cells. Keep the example tests in place when changing parser versions.
+- Bundle [KaTeX](https://katex.org/docs/api), CSS and fonts locally. Test generated
+  commands against its [support table](https://katex.org/docs/support_table).
+  Keep compatibility mappings separate from the formula parser. For instance, test
+  `\middle` for `\midd` and check `\mathbbm`, `\llbracket` and custom commands explicitly.
+  Show source and a local diagnostic when a faithful preview is unavailable.
+- Use TypeScript, necessary type declarations, Node's built-in test runner and one
+  build tool such as esbuild if needed for browser assets. Use native VS Code APIs
+  and browser DOM APIs. Avoid a UI framework, language server, CDN and remote requests.
+- Pin exact direct versions, keep the npm lockfile, install with `npm ci` and include
+  redistribution notices. Review transitive packages and asset sizes before adopting
+  a library. Revisit versions for relevant security fixes, host compatibility issues
+  or a needed feature. Pinning cannot guarantee a maintenance-free installation.
+
+## VS Code behavior
+
+**Preview.** Open beside the source and follow its URI. Send versioned updates from
+the editor buffer. Keep the webview alive while editing, replace changed blocks,
+reuse unchanged formula renders and preserve scroll position. Discard stale updates.
+Start with full document parsing and measure before adding incremental complexity.
+Target a 95th percentile below **100 ms** from edit to visible update on a warm
+1,000-line example with 200 formulas. Record the machine and measurement method.
+No preview step should write a file, run a compiler or need a network connection.
+
+Treat input as untrusted. Render Markdown text as text nodes, show raw HTML literally,
+validate link schemes and block remote resources by default. Restrict the
+[webview](https://code.visualstudio.com/api/extension-guides/webview) to bundled assets
+with a content security policy. Use [KaTeX options](https://katex.org/docs/options)
+with `trust: false`, bounded expansion and size, and isolated macros per formula.
+
+**Highlighting.** Use a [TextMate grammar](https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide)
+scoped to FastMath with Markdown scopes for prose and a fallback for explicit math.
+Add [semantic tokens](https://code.visualstudio.com/api/language-extensions/semantic-highlight-guide)
+from the same source ranges as the preview. Map `sum` and `sqrt` to functions,
+`to` and `of` to keywords in bounds, `over` and `>=` to operators, and distinguish
+variables, numbers, strings and escapes. Use theme styles and keep heuristic
+whitespace matching out of the fallback grammar.
+
+### Export button and optional compilation
+
+1. Show an **Export to .tex** action and a neighboring chevron in the
+   [editor title](https://code.visualstudio.com/api/references/contribution-points#contributesmenus).
+   Use two adjacent actions to approximate a split button. The chevron opens a
+   [Quick Pick](https://code.visualstudio.com/api/references/vscode-api#window.showQuickPick)
+   with **Export to .tex** and **Export & Compile**. Selecting a mode changes the
+   primary icon and tooltip for this editor session only. It never writes or builds.
+   Reset to export-only on reopening. Only the primary click performs the action.
+2. Check both the file suffix and language ID in the UI and command handlers.
+   Convert a snapshot of unsaved text to a standalone sibling file, e.g.
+   `notes.fmmd` → `notes.tex`. Confirm replacement of unrelated or externally
+   modified files and protect unsaved edits in an open target. Abort cleanly on
+   cancellation or write failure. Never export on open, edit, save or preview.
+3. For **Export & Compile**, after a successful write in a
+   [trusted workspace](https://code.visualstudio.com/api/extension-guides/workspace-trust),
+   check for `James-Yu.latex-workshop`. Open the generated standalone file, verify
+   the active URI and invoke `latex-workshop.build` once. Its
+   [command registration](https://github.com/James-Yu/LaTeX-Workshop/blob/master/src/main.ts)
+   forwards no target URI. Test [root selection](https://github.com/James-Yu/LaTeX-Workshop/wiki/Compile#multi-file-projects)
+   with another TeX project open. If targeting is unreliable, leave the file ready
+   for a manual build. Report export and build request separately. Keep the export
+   if Workshop is missing or fails. Never fall back to a shell command.
+4. Workshop's [automatic builds](https://github.com/James-Yu/LaTeX-Workshop/wiki/Compile)
+   can react independently to a watched `.tex` file changing. Explain this before
+   overwriting a potentially watched file with auto-build enabled. Offer another
+   destination or cancellation. Document `latex-workshop.latex.autoBuild.run` set
+   to `never` for strictly manual builds. Never change the user's Workshop settings.
+5. The tested Workshop version can save all dirty files while preparing its
+   build. Confirm before handing off when editors have unsaved changes.
+   Declining leaves the exported file in place.
+
+## Work breakdown
+
+Work through each group in order unless a dependency is stated. The minutes
+include the change, focused tests and a brief note of the result. **Stop each
+chunk at 90 minutes.** If the estimate no longer fits, split out a smaller tested
+change and record a follow-up before continuing. A trial ends with evidence and
+a decision. Completed rows retain their last estimates for comparison.
+
+### A. Capture the current behavior
+
+**Measured on 2026-12-14** — A1 took 1 min 54 s and A2 took 3 min 22 s.
+Together they took **5 min 16 s** from the start of the session through the final
+passing test run, excluding the subsequent plan update. The original combined
+estimate was 90 minutes.
+
+The initial [reference suite](tests/reference.test.cjs) passed all 55 tests on Node 18.18.2.
+It checked 16 hand-verified examples and the first [37 recorded formulas](tests/reference.json)
+across three parser stages and both spacing modes. The fixtures reproduced in
+reverse order. Deliberate in-memory changes to each stage and output were detected.
+See [AGENTS.md](AGENTS.md#parser-checks) for the test and recording commands.
+
+| ID | Estimate (min) | Actual | Work | Done when |
+| --- | ---: | ---: | --- | --- |
+| A1 ✓ | 30 | 1 min 54 s | Load the current scripts in one Node VM context. | The harness initializes once, reports 280 valid entries and runs all examples above. |
+| A2 ✓ | 60 | 3 min 22 s | Save expected outputs for both spacing modes and a normalized view of tokens, groups, arguments and ranges. | Fixtures distinguish grouping, invisible brackets, attached arguments and script order. |
+| A3 ✓ | 30 | 1 min 9 s | Generate examples by token category and add hand-picked exceptions. | Every symbol has a case or documented reason for exclusion. Include escapes, quotes, tabs, direct TeX, bounds, matrices and partial input. |
+| A4 ✓ | 45 | 46 s | Set up strict TypeScript, reproducible builds and Node tests. | A clean install can type-check, build and run the reference tests without VS Code or TeX. |
+
+### B. Port the formula parser
+
+Keep the JavaScript available as a reference throughout B. Use named helpers,
+typed node variants and a short comment for each parsing pass. Explain why unusual
+rules exist and give input/output examples beside them. Compare each pass with its
+reference fixtures before moving on. Separate intentional bug fixes from the port.
+
+| ID | Estimate (min) | Actual | Work | Done when |
+| --- | ---: | ---: | --- | --- |
+| B1 ✓ | 60 | 45 s | Type the symbol definitions, flags and lookup indexes. | Keys, argument templates, bracket pairs and reserved words agree with the reference. |
+| B2 ✓ | 75 | 45 s | Port token matching, fallback strings and single-letter arguments. | Longest matches, token boundaries, escapes, quoted text and direct TeX match the token fixtures. |
+| B3 ✓ | 60 | 29 s | Port bracket qualification and whitespace tracking. | Explicit, implied and middle qualifiers and tab spacing preserve their ranges. |
+| B4 ✓ | 75 | 39 s | Port whitespace grouping, recursive brackets and recovery. | The group trees agree on nested, empty and unbalanced cases. |
+| B5 ✓ | 60 | 33 s | Port right-to-left `to` and `of` binding. | Sums, products and integrals with missing, nested and complete bounds match. |
+| B6 ✓ | 60 | 37 s | Port ordinary argument binding and script grouping. | Prefix, infix, missing arguments and repeated scripts match, including `inline` flags. |
+| B7 ✓ | 75 | 42 s | Port LaTeX emission and provide the compatibility entry point. | Both spacing modes match byte for byte, including computed mappings and safe token joins. |
+| B8 ✓ | 60 | 24 s | Compare both implementations on the fixtures, their typing prefixes and seeded combinations. | Record the seed and first differing stage for every mismatch. Require identical grouping and LaTeX output before switching. |
+| B9 ✓ | 45 | 59 s | Switch to TypeScript, keep the reference fixtures and review comments and public APIs. | One production parser remains. Tests still run independently. Update source links and the workflow in `AGENTS.md`. |
+
+### C. Parse full documents
+
+Start C1 and C2 once A is ready. Integrate the TypeScript parser after B9.
+
+| ID | Estimate (min) | Actual | Work | Done when |
+| --- | ---: | ---: | --- | --- |
+| C1 ✓ | 4 | 52 s | Trial the Markdown library on nested lists, links, fences and a table containing a mapsto arrow. | Record source ranges, extension hooks, table behavior, dependency cost and any deviations from CommonMark. |
+| C2 ✓ | 4 | 1 min 19 s | Define document nodes, line offsets and the explicit-only directive. | Tests round-trip slices after CRLF, emoji, removed prefixes and repeated identical text. |
+| C3 ✓ | 6 | 54 s | Recognize inline dollars, quoted text and document escapes. | Test currency, escaped dollars, `§*`, unmatched delimiters and two formulas on one line. |
+| C4 ✓ | 6 | 47 s | Recognize single-line and multiline `$$` displays. | Headings after an unfinished block remain visible. Explicit displays work inside lists and quotes. |
+| C5 ✓ | 4 | 27 s | Add the three-space inline form. | Paired runs work beside punctuation. Other runs, hard breaks, code and URLs stay intact. |
+| C6 ✓ | 6 | 28 s | Add isolated indented displays and the whitespace opt-out. | Test 1–5 spaces, tabs, whitespace-only separators, file boundaries, list continuations, fences and indented code in explicit mode. |
+| C7 ✓ | 6 | 26 s | Integrate table parsing with math ranges. | Arrows, absolute values and escaped pipes inside cells preserve column counts. Test ordinary Markdown tables too. |
+| C8 ✓ | 5 | 45 s | Attach formula results and diagnostics to document nodes. | Both example documents produce equivalent math. Nested matrix separators do not trigger outer alignment. |
+| C9 ✓ | 4 | 41 s | Add mixed-document regression fixtures and document the approved syntax. | README examples parse, including a proof with a list, code sample, table and incomplete formula. |
+
+### D. Deliver the VS Code preview and highlighting
+
+| ID | Estimate (min) | Actual | Work | Done when |
+| --- | ---: | ---: | --- | --- |
+| D1 ✓ | 6 | 2 min 48 s | Register the language, command guards and development launch configuration. | The extension host offers FastMath actions only for `.fmmd`, including after rename or editor switch. |
+| D2 ✓ | 5 | 36 s | Run representative generated formulas through locally bundled KaTeX. | Record supported, adaptable and unsupported commands. Include frequent patterns from [tex-results.md](tools/tex-analysis/tex-results.md). |
+| D3 ✓ | 6 | 31 s | Implement the formula renderer, tested mappings and local error display. | Inline and display formulas work offline. A malformed or unsupported formula leaves siblings visible. |
+| D4 ✓ | 6 | 1 min 30 s | Render paragraphs, headings, breaks, emphasis, links and code using DOM nodes. | Check escaping, link schemes, literal HTML and unresolved reference links. |
+| D5 ✓ | 6 | 1 min 18 s | Render lists, quotes, tables, rules and image alternatives. | Nested content and math in cells render in a narrow pane without losing content. |
+| D6 ✓ | 8 | 1 min 11 s | Connect a side-by-side webview to the shared renderer and packaged fonts. | Preview works offline under the content security policy. Closing the panel releases listeners. |
+| D7 ✓ | 6 | 43 s | Send versioned editor changes and reject stale results. | Unsaved typing, undo, paste and rapid switching between two documents show the right revision. |
+| D8 ✓ | 7 | 37 s | Patch changed blocks, cache formula renders and preserve scroll. | A one-character edit reuses unrelated formulas. Scrolling and caret position remain stable. |
+| D9 ✓ | 5 | 46 s | Measure edit latency on the warm fixture and stress incomplete inputs. | Report the 95th percentile across at least 100 edits, cache hits and any missed target. Split out measured bottlenecks. |
+| D10 ✓ | 5 | 1 min 14 s | Add the scoped Markdown and math TextMate grammar. | Inspect scopes in light and dark themes with semantic highlighting off. Ordinary Markdown stays unchanged. |
+| D11 ✓ | 6 | 1 min 33 s | Emit semantic tokens from lexical ranges and argument context. | Both delimiter styles, nested groups and bounds have correct, nonoverlapping colors. Code samples receive no math tokens. |
+| D12 ✓ | 6 | 53 s | Connect diagnostics to source positions and test theme contrast. | Correcting incomplete input clears the message. A preview error points to the right occurrence in the file. |
+
+### E. Export, compile and package the extension
+
+The pure exporter can start after C9. Its VS Code controls also need D1.
+
+| ID | Estimate (min) | Actual | Work | Done when |
+| --- | ---: | ---: | --- | --- |
+| E1 ✓ | 6 | 54 s | Create the standalone document template, text escaping and math wrappers. | A golden file contains a preamble, document body, escaped prose and unchanged formula fragments. |
+| E2 ✓ | 6 | 29 s | Translate headings, emphasis, links, lists, quotes, rules and breaks. | A nested sample preserves hierarchy and handles TeX-sensitive characters in text and URLs. |
+| E3 ✓ | 6 | 22 s | Translate code spans, fenced blocks, tables and image alternatives. | Literal code stays literal. Table separators and math alignment coexist in one exported document. |
+| E4 ✓ | 7 | 1 min 49 s | Check packages and define export equivalents for special commands. | Test `\midd`, number sets, double brackets, matrices and Unicode prose. Report unsupported output with source locations. |
+| E5 ✓ | 6 | 47 s | Implement the primary action, mode picker and per-editor state. | Picking or cancelling a mode has zero side effects on disk. A newly opened editor defaults to export-only. |
+| E6 ✓ | 7 | 3 min 36 s | Write the current snapshot with overwrite checks and cancellation. | Test fresh, modified, dirty, read-only and alternate targets. No failed write proceeds to a build. |
+| E7 ✓ | 6 | 33 s | Add the optional Workshop adapter and trust checks. | A test double observes one command for an explicit successful build request and zero for other actions, missing Workshop or lost focus. |
+| E8 ✓ | 10 | 2 min 12 s | Verify target selection and auto-build behavior in a real extension host. | Try two TeX roots, auto-build on and off, and a missing toolchain. Record actual results and use manual fallback if targeting is uncertain. |
+| E9 ✓ | 8 | 32 s | Compare the mixed-document preview and a PDF built through the button. | Verify formula grouping, tables, code and headings. Record the tested engine and packages or any unverified environment requirement. |
+| E10 ✓ | 8 | 3 min 8 s | Package a local VSIX and update installation, syntax and troubleshooting notes. | A clean profile can preview and export offline without Workshop. Check bundled licenses and confirm no automatic writes. |
+
+### F. Static browser editor, second priority
+
+| ID | Estimate (min) | Actual | Work | Done when |
+| --- | ---: | ---: | --- | --- |
+| F1 ✓ | 6 | 2 min 18 s | Build a split textarea and preview using the shared document and rendering modules. | The same sample works from a static server without Node or VS Code APIs in the page. |
+| F2 ✓ | 5 | 1 min 20 s | Add local open and download controls for `.fmmd` and explicit `.tex` export. | The browser round-trips the source locally and generates the same TeX as the extension. |
+| F3 ✓ | 6 | 1 min 10 s | Check responsive layout, keyboard access and a GitHub Pages subpath. | A locally served build loads fonts and scripts under a project path. Document the publishing steps without deploying. |
+
+## Release checks
+
+The final review tightened the Workshop save warning, tested actions after
+focus changes, corrected handling of escaped dollars in whitespace math,
+blank quoted lines, one-column tables and unresolved reference labels,
+and checked both legacy script hashes against Git. Both hashes matched.
+The rebuilt VSIX passed the isolated installation test.
+
+The 113 Node tests passed on 18.18.2 and
+22.16.0. With `FASTMATH_STRESS=1`, 50,000 formulas from seed `0xeca3d9`
+also matched every reference stage. Another 20,000 partially typed documents
+from seed `3675201` produced valid ranges and exportable strings. These
+checks cover parser compatibility and recovery, without claiming that every
+partial expression will compile in TeX.
+
+Repeat these checks before distributing a new build.
+
+- **Parser parity** — All captured JavaScript syntax, grouping and output tests pass.
+  New document syntax remains outside the standalone formula API.
+- **Editing** — Check the same mixed document in preview, highlighting and export.
+  Meet the latency target, recover from partial formulas and leave unrelated files alone.
+- **Explicit actions** — Verify no FastMath export or build on typing, saving, opening,
+  switching modes or previewing. Verify export works independently of Workshop.
+- **Distribution** — Install the local extension package and test the static site
+  separately. Record missing external checks as pending. Leave Git history and
+  publishing to the repository owner.

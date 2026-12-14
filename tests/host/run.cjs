@@ -1,0 +1,232 @@
+// Entry point for the VS Code extension test host, run in a disposable profile.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vscode = require('vscode');
+
+const output = path.resolve(__dirname, '../../.test-output');
+const report = path.join(output, 'host-result.txt');
+const log = message => fs.appendFileSync(report, message + '\n');
+
+async function open(name, text = 'For $x in RR$ we have\n\n  x^2 >= 0\n') {
+  const file = path.join(output, name);
+  fs.writeFileSync(file, text);
+  const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+  await vscode.window.showTextDocument(doc, { preview: false });
+  return doc;
+}
+
+async function waitFor(check, description) {
+  const deadline = Date.now() + 15000;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error('Timed out waiting for ' + description);
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+}
+
+async function benchmark(previews) {
+  const text = Array.from({ length: 200 }, (_, i) =>
+    [`## Example ${i}`, '', `For $x_${i}^2 >= 0$ we have`, 'a nonnegative square.', '']).flat().join('\n');
+  const doc = await open('timing.fmmd', text);
+  const key = doc.uri.toString();
+  const painted = () => previews.painted.get(key)?.version === doc.version;
+  await vscode.commands.executeCommand('fastmath.preview');
+  await waitFor(painted, 'benchmark preview');
+  assert.equal(doc.lineCount, 1000);
+  assert.equal(previews.painted.get(key).count, 200);
+  const samples = [];
+  for (let i = 0; i < 105; i++) {
+    const line = i * 5 + 2;
+    // Alternate changes inside a formula and immediately beside it.
+    const pos = new vscode.Position(line, i % 2 ? 0 : 6);
+    const start = performance.now();
+    await vscode.window.activeTextEditor.edit(edit => edit.insert(pos, i % 2 ? 'A' : 'y'));
+    await waitFor(painted, 'edit ' + i);
+    const paint = previews.painted.get(key);
+    if (i >= 5) samples.push({ ...paint, elapsed: paint.received - start });
+  }
+  const timing = samples.map(p => p.elapsed).sort((a,b) => a - b);
+  const total = field => samples.reduce((sum, p) => sum + p[field], 0);
+  const stats = { cpu: require('node:os').cpus()[0].model, p50: timing[49], p95: timing[94],
+    max: timing.at(-1), hits: total('hits'), changed: total('changed'), typeset: total('typeset') };
+  log(JSON.stringify(stats));
+  await vscode.commands.executeCommand('workbench.action.files.revert');
+  assert.ok(stats.p95 < 100);
+}
+
+async function selectBuildMode() {
+  const picked = vscode.commands.executeCommand('fastmath.exportMode');
+  // Drive the editor's Quick Pick. Report a failed interaction instead of
+  // leaving the test host waiting for someone to press Enter.
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await vscode.commands.executeCommand('workbench.action.quickOpenSelectNext');
+  await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+  await Promise.race([picked, new Promise((_, reject) => {
+    setTimeout(() => reject(new Error('Mode picker stayed open')), 3000);
+  })]);
+}
+
+async function workshopTest(mode) {
+  const workshop = vscode.extensions.getExtension('James-Yu.latex-workshop');
+  assert.ok(workshop, 'LaTeX Workshop was not loaded');
+  log(`Workshop ${workshop.packageJSON.version}, ${mode}`);
+  const stamp = Date.now();
+  const decoy = await open(`decoy-${stamp}.tex`, '\\documentclass{article}\n\\begin{document}Wrong root\\end{document}\n');
+  await workshop.activate();
+  const auto = vscode.workspace.getConfiguration('latex-workshop').get('latex.autoBuild.run');
+  assert.equal(auto, mode === 'auto' ? 'onFileChange' : 'never');
+  const extension = await vscode.extensions.getExtension('fastmath.fastmath').activate();
+  const sample = fs.readFileSync(path.join(__dirname, '../../examples/squares.fmmd'), 'utf8');
+  const source = await open(`build-${stamp}.fmmd`, sample);
+  const base = source.uri.fsPath.slice(0, -5);
+  const pdf = base + '.pdf';
+  assert.equal(await vscode.commands.executeCommand('fastmath.preview'), true);
+  const painted = () => extension.painted.get(source.uri.toString());
+  await waitFor(painted, 'sample preview');
+  assert.equal(painted().errors, 0);
+  log(`Preview rendered ${painted().count} formulas`);
+  await selectBuildMode();
+  assert.equal(extension.modes.includesBuild(source), true);
+  assert.equal(fs.existsSync(base + '.tex'), false);
+  assert.equal(await vscode.commands.executeCommand('fastmath.exportAndCompile'), true);
+  const active = vscode.window.activeTextEditor.document;
+  assert.equal(active.uri.fsPath, base + '.tex');
+  assert.equal(active.languageId, 'latex');
+  assert.match(fs.readFileSync(base + '.tex', 'utf8'), /Squares over/);
+  if (mode === 'missing') {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    assert.ok(!fs.existsSync(pdf));
+    assert.ok(fs.existsSync(base + '.tex'));
+    log('PASS absent engine preserves export');
+  } else {
+    const finished = () => fs.existsSync(pdf) && fs.readFileSync(pdf, 'latin1').includes('%%EOF');
+    await waitFor(finished, pdf);
+    assert.ok(!fs.existsSync(decoy.uri.fsPath.replace(/\.tex$/, '.pdf')));
+    log('PASS built ' + pdf + ' with another root open');
+    // Simulate an external write to the watched test file, independently
+    // of the export handler, to measure Workshop's automatic behavior.
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    const time = fs.statSync(pdf).mtimeMs;
+    fs.appendFileSync(base + '.tex', '\n% external edit\n');
+    const rebuilt = () => finished() && fs.statSync(pdf).mtimeMs > time;
+    if (mode === 'auto') await waitFor(rebuilt, 'Workshop automatic build');
+    else await new Promise(resolve => setTimeout(resolve, 2500));
+    assert.equal(rebuilt(), mode === 'auto');
+    log('PASS external change, automatic rebuild ' + rebuilt());
+  }
+}
+
+async function installedTest(extensions) {
+  const extension = vscode.extensions.getExtension('fastmath.fastmath');
+  assert.ok(extension);
+  assert.equal(path.dirname(extension.extensionPath).toLowerCase(), extensions.toLowerCase());
+  assert.equal(vscode.extensions.getExtension('James-Yu.latex-workshop'), undefined);
+  for (const asset of ['THIRD_PARTY_NOTICES.txt', 'assets/fonts/KaTeX_Main-Regular.woff2',
+    'assets/preview.js', 'fastmath.tmLanguage.json']) {
+    assert.ok(fs.existsSync(path.join(extension.extensionPath, 'dist', asset)), asset);
+  }
+  const doc = await open('installed-' + Date.now() + '.fmmd', 'Test $\\badcommand$');
+  assert.equal(doc.languageId, 'fastmath');
+  const tex = doc.uri.fsPath.replace(/\.fmmd$/, '.tex');
+  assert.equal(await vscode.commands.executeCommand('fastmath.preview'), true);
+  // A renderer-only error confirms the installed webview ran its local bundle.
+  const diagnostics = () => vscode.languages.getDiagnostics(doc.uri).filter(d => d.source === 'FastMath');
+  await waitFor(() => diagnostics().length === 1, 'packaged renderer');
+  await vscode.window.activeTextEditor.edit(b => b.replace(doc.lineAt(0).range, 'Test $sqrt x+1$'));
+  await waitFor(() => diagnostics().length === 0, 'corrected formula');
+  await doc.save();
+  assert.equal(fs.existsSync(tex), false);
+  assert.equal(await vscode.commands.executeCommand('fastmath.export'), true);
+  assert.ok(fs.readFileSync(tex, 'utf8').includes('\\sqrt{x+1}'));
+  log('PASS installed VSIX preview, diagnostics, manual export and bundled assets without Workshop');
+}
+
+exports.run = async function () {
+  fs.writeFileSync(report, `VS Code ${vscode.version}\n`);
+  try {
+    if (process.env.FASTMATH_INSTALLED_TEST) return await installedTest(process.env.FASTMATH_INSTALLED_TEST);
+    if (process.env.FASTMATH_WORKSHOP_TEST) return await workshopTest(process.env.FASTMATH_WORKSHOP_TEST);
+    const source = await open('sample.fmmd');
+    assert.equal(source.languageId, 'fastmath');
+    const extension = vscode.extensions.getExtension('fastmath.fastmath');
+    const previews = await extension.activate();
+    assert.equal(await vscode.commands.executeCommand('fastmath.preview'), true);
+    const key = source.uri.toString();
+    await waitFor(() => previews.painted.has(key), 'webview');
+    assert.equal(previews.painted.get(key).count, 2);
+    assert.equal(previews.painted.get(key).errors, 0);
+    log('PASS webview painted both formulas');
+    const editor = vscode.window.activeTextEditor;
+    const painted = () => previews.painted.get(key)?.version === source.version;
+    const original = source.getText();
+    await editor.edit(builder => builder.insert(new vscode.Position(0, 0), 'New $y$.\n\n'));
+    await waitFor(painted, 'unsaved edit');
+    assert.ok(source.isDirty);
+    assert.equal(previews.painted.get(key).count, 3);
+    assert.equal(fs.readFileSync(source.uri.fsPath, 'utf8'), original);
+    await vscode.commands.executeCommand('undo');
+    await waitFor(painted, 'undo');
+    assert.equal(previews.painted.get(key).count, 2);
+    const other = await open('second.fmmd');
+    await vscode.window.activeTextEditor.edit(builder => builder.insert(new vscode.Position(0, 0), '$a$ $b$\n\n'));
+    assert.equal(previews.painted.get(key).count, 2);
+    assert.equal(previews.painted.has(other.uri.toString()), false);
+    await vscode.commands.executeCommand('undo');
+    await vscode.window.showTextDocument(source, { preview: false });
+    log('PASS unsaved edits, undo and switching documents');
+    const warnings = () => vscode.languages.getDiagnostics(source.uri).filter(d => d.source === 'FastMath');
+    const edit = '$a over$ and $\\unknownMath$.\n\n';
+    await vscode.window.activeTextEditor.edit(b => b.insert(new vscode.Position(0, 0), edit));
+    await waitFor(() => painted() && warnings().length === 2, 'parser and renderer diagnostics');
+    assert.deepEqual(warnings().map(d => source.getText(d.range)).sort(), ['$\\unknownMath$', 'over']);
+    await vscode.commands.executeCommand('undo');
+    await waitFor(() => painted() && warnings().length === 0, 'corrected input');
+    log('PASS diagnostics and correction');
+    const file = await open('export-' + Date.now() + '.fmmd', 'Initial.');
+    const target = file.uri.fsPath.replace(/\.fmmd$/, '.tex');
+    const insert = text => vscode.window.activeTextEditor.edit(b => b.insert(new vscode.Position(0, 0), text));
+    await insert('Saved ');
+    await file.save();
+    await selectBuildMode();
+    assert.equal(previews.modes.includesBuild(file), true);
+    assert.equal(await vscode.commands.executeCommand('fastmath.export'), false);
+    previews.modes.choose(file, false);
+    await insert('Unsaved ');
+    assert.equal(await vscode.commands.executeCommand('fastmath.export', other.uri), false);
+    assert.equal(await vscode.commands.executeCommand('fastmath.preview', other.uri), false);
+    assert.equal(fs.existsSync(target), false);
+    assert.equal(await vscode.commands.executeCommand('fastmath.export', file.uri), true);
+    assert.ok(fs.readFileSync(target, 'utf8').includes('Unsaved Saved Initial.'));
+    assert.equal(fs.readFileSync(file.uri.fsPath, 'utf8'), 'Saved Initial.');
+    await vscode.commands.executeCommand('undo');
+    log('PASS export of unsaved text, no writes on save or mode change');
+    const tokens = await vscode.commands.executeCommand('vscode.provideDocumentSemanticTokens', source.uri);
+    assert.ok(tokens.data.length > 0);
+    const from = (await open('rename-' + Date.now() + '.fmmd')).uri;
+    const to = from.with({ path: from.path.replace(/\.fmmd$/, '.md') });
+    const rename = new vscode.WorkspaceEdit();
+    rename.renameFile(from, to);
+    assert.ok(await vscode.workspace.applyEdit(rename));
+    const renamed = await vscode.workspace.openTextDocument(to);
+    await vscode.window.showTextDocument(renamed);
+    assert.notEqual(renamed.languageId, 'fastmath');
+    assert.equal(await vscode.commands.executeCommand('fastmath.preview'), false);
+    assert.equal(await vscode.commands.executeCommand('fastmath.export'), false);
+    log('PASS semantic tokens, mode picker and rename to Markdown');
+    for (const name of ['other.md', 'other.mmd', 'other.tex']) {
+      const doc = await open(name);
+      assert.notEqual(doc.languageId, 'fastmath');
+      assert.equal(await vscode.commands.executeCommand('fastmath.export'), false);
+      assert.equal(await vscode.commands.executeCommand('fastmath.exportAndCompile'), false);
+      assert.equal(await vscode.commands.executeCommand('fastmath.preview'), false);
+    }
+    const forced = await vscode.languages.setTextDocumentLanguage(await open('forced.md'), 'fastmath');
+    assert.equal(forced.languageId, 'fastmath');
+    assert.equal(await vscode.commands.executeCommand('fastmath.preview'), false);
+    log('PASS language and preview guards');
+    if (process.env.FASTMATH_BENCH) await benchmark(previews);
+  } catch (error) {
+    log(error.stack);
+    throw error;
+  }
+};
