@@ -18,12 +18,205 @@ through final verification, within the 90-minute limit. A3 through F3 took
 | [Build the static editor](#f-static-browser-editor-second-priority) | Complete | 4 min 48 s |
 
 The total for the 47 chunks is **52 min 33 s**, including 5 min 16 s for A1
-and A2 in the previous session. The remaining estimate is **0 min**.
+and A2 in the previous session. The original implementation is complete.
+The [next proposal](#proposal-for-numbered-equations-and-mathematical-statements)
+is ready for review.
+
+## FastMath 0.3.1
+
+**Current download** — [FastMath 0.3.1](downloads/fastmath.vsix). Added
+`limsup`, `liminf`, `log`, `ln`, `exp`, `det`, `rank`, `tr`, `ker`, `dim`,
+`gcd` and `lcm` to both editors and TeX export. Like `sin`, each leaves the
+next group untouched. `rank`, `tr` and `lcm` use `\operatorname` from the
+existing `amsmath` package. The [symbol reference](SYMBOLS.md) now lists
+311 spellings.
+
+## FastMath 0.3.0
+The [updated guide](README.md#functions-vectors-and-differentials) and
+[generated reference](SYMBOLS.md) cover 299 spellings. Existing token IDs
+are stable. No runtime or development dependencies were added.
+
+- **Migration** — `sup` now always means `\sup`. Change the old standalone
+  superset relation to `supset` for ⊃. The longer relations `sup=`, `sup!=`,
+  `!sup` and `!sup=` keep their meanings.
+- **Names and symbols** — Added `max`, `min`, `inf`, `argmax` and `argmin`.
+  Like `sin` and `sup`, these take ordinary scripts and leave the next group
+  alone. The two arg operators use `\operatorname*` with a thin space.
+  `bf` consumes one group or an attached letter or digit, including `bf1`.
+  `A^TT` typesets a small sans-serif transpose. `ii` prints a bold imaginary i.
+- **Differentials** — `dd` and `ddd` work alone or with one attached letter.
+  Only that letter is an argument for highlighting. `dd over ddx` gives
+  `\frac{\mathrm{d}}{\mathrm{d}x}` without warnings. `ddd` adds a thin space
+  before the d. `partial` and `part` both give `\partial`.
+- **Grouping and layout** — A qualifier needs a recognized adjacent delimiter.
+  `P(r, s)` now gives `P\left(r, s\right)`, preserving the separator after
+  the comma. Four and eight spaces inside math work like one and two tabs.
+  `--` exports `\rotatebox[origin=c]{90}{$|$}` and includes `graphicx` on demand.
+  KaTeX uses a centered rule. Longer arrows still win.
+- **Editing** — A final unmatched triple-space opener can extend to the
+  physical end of the document. The shared parser keeps preview, coloring,
+  diagnostics and export in sync, including CRLF positions and table cells.
+  The VS Code grammar protects paired space-delimited formulas from Markdown
+  emphasis. Parser-based styling also covers whitespace formulas that require
+  document context, including the unfinished last line.
+
+### Verification for 0.3.0
+
+The original fixtures remain intact. [Reviewed differences](tests/expected-output.cjs)
+include intermediate trees for partial spellings. The random comparison now
+checks the exact changed tokens, grouping, argument binding and both LaTeX
+outputs. [Vocabulary tests](tests/vocabulary.test.cjs) cover collisions with
+arrows, `ddot`, `ddag`, `ddots` and the superset relations.
+
+- Node 22.16.0 passed all 135 checks. The Node 18.18.2 stress run passed all
+  135 with 50,000 seeded formulas and 20,000 partially typed documents.
+- pdfLaTeX compiled 351 formulas in four fixtures with shell escape disabled
+  and no missing characters or font warnings. Edge passed the preview and
+  editor tests at three widths and all three local HTML entry points.
+- Compared all 71 extension files in the VSIX with the local build and all
+  66 assets in `site/` with the portable copy. The two HTML files use their
+  own relative paths. No publishing or changes to the user's profile.
+- VS Code 1.150.0 passed a fresh install and an upgrade from 0.2.1 in
+  disposable profiles. One early bracket test timed out. The test now waits
+  for the editor to confirm the cursor move before jumping. Both installation
+  paths passed again, including all 11 native pairs, argument highlighting,
+  Markdown emphasis, preview and manual export.
+- With 200 formulas in 1,000 lines, 100 edits reached the preview in a
+  median **29.3 ms**, **45.2 ms** at the 95th percentile and **53.5 ms**
+  at most on the test machine. Only the 50 formula edits required typesetting.
+
+## Proposal for numbered equations and mathematical statements
+
+**For review, outside 0.3.0.** The [original syntax notes](README.md#special-characters)
+suggested `Theorem` and `Definition` with titles and `Proof … qed`. Keep
+those familiar names and use explicit block boundaries. That lets authors
+start an ordinary paragraph with “Theorem” or “Proof” and include multiple
+Markdown paragraphs in a statement. Closing a proof supplies the square.
+
+### Example document
+
+```fmmd
+By {@lem:square} and {@eq:expand} we obtain {@thm:bound}.
+
+::: definition {#def:nonnegative} Nonnegative number
+A real number $x$ is **nonnegative** if $x >= 0$.
+:::
+
+::: lemma {#lem:square}
+For every real $x$, the square $x^2$ is nonnegative in the sense of {@def:nonnegative}.
+:::
+
+$$ {#eq:expand}
+(a-b)^2 &= a^2 - 2 a b + b^2 //
+&= a^2 + b^2 - 2 a b
+$$
+
+::: theorem {#thm:bound} A product bound
+For real $a$ and $b$, we have $2 a b <= a^2 + b^2$.
+:::
+
+::: proof
+Apply {@lem:square} to $a-b$. Substitute {@eq:expand} and add $2 a b$
+to both sides.
+:::
+
+::: corollary {#cor:unit}
+Taking $b = 1$ in {@thm:bound} gives $2 a <= a^2 + 1$.
+:::
+
+Equality holds in {@cor:unit} when $a = 1$.
+```
+
+The opening sentence would read “By **Lemma 2** and **Equation (1)** we
+obtain **Theorem 3**.” Each bold phrase here represents a single clickable
+link. The first statement is **Definition 1 (Nonnegative number)**. The
+proof ends with □ and the next heading is **Corollary 4**.
+
+### Authoring rules proposed for the first version
+
+| Construct | Source | Numbering and links |
+| --- | --- | --- |
+| Equation | `$$ {#eq:expand}` on its own line, then a body and a closing `$$` | One right-aligned number per labeled display, including all rows joined with `//`. Use separate blocks to number rows individually. |
+| Definition | `::: definition {#def:name} Optional title` | Upright body. Refer with `{@def:name}`. |
+| Theorem | `::: theorem {#thm:name} Optional title` | Emphasized body. Refer with `{@thm:name}`. |
+| Lemma | `::: lemma {#lem:name} Optional title` | Same style as a theorem. Refer with `{@lem:name}`. |
+| Corollary | `::: corollary {#cor:name} Optional title` | Same style as a theorem. Refer with `{@cor:name}`. |
+| Proof | `::: proof`, body, then `:::` | Unnumbered, no label, automatic open square. A proof can contain links to other targets. |
+
+- Keep existing dollar displays and indented displays unnumbered. The
+  optional first-line label is outside formula syntax. A labeled display
+  still supports `&`, `//`, matrices and the existing grouping conventions.
+- The four statement types share a document-wide counter in reading order.
+  Equations have a separate counter. Both start at 1 and continue across
+  headings. A statement may omit the title, the label or both. Unlabeled
+  statements still take a number. Only explicit labels are reference targets.
+- Use a top-level opener and a line containing only `:::` as the closer.
+  Allow ordinary Markdown, code, lists, multiple paragraphs and displays
+  within a block. Start with plain-text titles and no nested statement or
+  proof fences. Put the proof after the statement. A `:::` inside fenced
+  code or a display cannot close the surrounding block.
+- Use case-sensitive keys of the form `kind:name`. Require the matching
+  prefix from the table and let the name match `[A-Za-z][A-Za-z0-9.-]*`.
+  References work before and after the target, including in another
+  statement, a caption-like paragraph or a table cell. Use `\{@eq:expand}`
+  for literal text. Leave code, math, link destinations and existing links
+  alone. This avoids ambiguity with Markdown's square-bracket links.
+- Report incomplete fences, duplicate keys, wrong prefixes, proof labels
+  and unresolved references at the authored ranges. Keep an unfinished
+  opener literal so it cannot hide later sections. Show an unresolved or
+  ambiguous reference as its original text. Suppress ambiguous anchors
+  and TeX labels so no link silently leads to the wrong statement.
+
+### Implementation and verification
+
+1. Extend the shared Markdown block and inline parsers in `src/document/`.
+   Record the delimiter, label, title and body ranges in original UTF-16
+   coordinates. Reuse the current formula parser for each math body.
+   Preserve the first-line explicit mode and CRLF mapping. Parse block
+   boundaries before searching for inline references.
+2. Walk the parsed document once to assign numbers and index labels, then
+   resolve references in a second pass. Keep the index local to one
+   document version. Expose typed statements, displays and references to
+   `contentBlocks` with stable target IDs. Invalidate changed headings,
+   numbers and links after an earlier edit, while reusing unchanged KaTeX
+   renders. VS Code and the browser should show identical numbering.
+3. Use a separate number column for displays in both HTML previews. Keep
+   the number visible when the formula scrolls on narrow screens. Give
+   statement headings accessible names. Use text nodes and local fragment
+   links to validated IDs. In the VS Code webview handle navigation locally
+   and focus the destination. Preserve the existing restrictions on URLs,
+   HTML and KaTeX. Color the markers in source and offer Go to Definition
+   on references using the same index.
+4. In `src/export/` wrap labeled displays in `equation`, leaving existing
+   `aligned` or `gathered` content inside. Emit `\label` once per target.
+   Use `amsthm` after `amsmath`, a `theorem` counter shared by `lemma`,
+   `corollary` and `definition`, and the `definition` theorem style for
+   definitions. Escape titles like prose. Load `hyperref` for references
+   and generate a single link for the whole phrase, for example
+   `\hyperref[eq:expand]{Equation~(\ref*{eq:expand})}`.
+5. Use the `proof` environment and its automatic QED symbol. Check one
+   square at the end of prose, lists and final displays. Use `\qedhere`
+   where the display supports it, otherwise put the square on its own
+   right-aligned line. Mirror this behavior in HTML. Test exported fixtures
+   with two pdfLaTeX passes so forward references settle. Keep compilation
+   user-triggered and let the chosen Workshop recipe manage reruns.
+
+| Chunk | Estimate | Completion check |
+| --- | ---: | --- |
+| G1 | 15 min | Parse labeled displays and references. Check old displays, escapes, tables, code and exact source ranges. |
+| G2 | 20 min | Parse all five block types with Markdown bodies, optional titles, source recovery and diagnostics. |
+| G3 | 15 min | Build the index and resolve references. Test edits, deletions, forward links, duplicate keys and proof restrictions. |
+| G4 | 20 min | Render both previews, link and focus targets, highlight markers and test keyboard navigation, narrow layouts and renumbering. |
+| G5 | 20 min | Export and compile twice. Compare numbers and titles to the example above, check PDF destinations, package selection and one square per proof. |
+| G6 | 15 min | Check installed VSIX, static files and existing examples. Record preview timing and add the approved syntax to the README. |
+
+Estimated total **105 minutes**. Each chunk can be paused independently.
+No new npm dependency is expected. Review the label spelling, shared statement
+counter and one number per aligned display before implementing G1.
 
 ## FastMath 0.2.1 delimiter sizes
 
-**Current download** — [FastMath 0.2.1](downloads/fastmath.vsix). The 0.2.0
-and 0.2.1 work took **40 min 15 s** together through package verification
+The 0.2.0 and 0.2.1 work took **40 min 15 s** together through package verification
 and cleanup on 2026-12-14. This is separate from the original A–F timings.
 
 The [README examples](README.md#keeping-the-letters-l-and-r) explain how
@@ -320,8 +513,11 @@ This also holds for zero.
 5. **Inline spaces.** Pair runs of exactly three ASCII spaces within one line of
    prose. Require text on both outer sides and nonempty content. Preserve normal
    word spacing around the result, with no added gap before closing punctuation.
-   Leave longer runs, unmatched runs and leading or trailing whitespace to Markdown.
-   Use dollars at line boundaries. Explicit math takes precedence and delimiters
+   Leave longer runs outside formulas and indentation to Markdown's block rules.
+   At the physical end of a file, allow a closing triple without following
+   prose or omit it entirely. A newline, paragraph end or table separator
+   cannot supply the missing closer. Use dollars to end a line with math
+   before a newline. Explicit math takes precedence and delimiters
    inside a recognized formula never start nested math.
 
 **How this affects Markdown.** CommonMark permits up to three leading spaces
@@ -339,7 +535,7 @@ and export. Storing this choice in the source keeps all three consumers consiste
 
 Check the [parser](src/parser/parser.ts) and [symbol table](src/parser/symbols.ts)
 against the [frozen JavaScript](tests/legacy/). The [README](README.md) contains tentative ideas.
-Keep the standalone `parseMath` behavior outside the reviewed 0.2.0 changes,
+Keep the standalone `parseMath` behavior outside the reviewed release changes,
 including its `$` escape, both spacing modes and recovery from incomplete input.
 
 Use **`§` as the one-character escape in document formulas**. It is absent from
@@ -587,7 +783,7 @@ partial expression will compile in TeX.
 Repeat these checks before distributing a new build.
 
 - **Parser compatibility** — Check frozen JavaScript results and the reviewed
-  exceptions for 0.2.0. New document syntax remains outside the standalone formula API.
+  exceptions through 0.3.1. New document syntax remains outside the standalone formula API.
 - **Editing** — Check the same mixed document in preview, highlighting and export.
   Meet the latency target, recover from partial formulas and leave unrelated files alone.
 - **Explicit actions** — Verify no FastMath export or build on typing, saving, opening,

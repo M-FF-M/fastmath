@@ -10,18 +10,21 @@ const { exampleFor, recognized } = require('../tools/symbol-examples.cjs');
 const output = require('./expected-output.cjs');
 
 test('all symbol examples exercise the intended token and preserve both output modes', () => {
-  assert.deepEqual([...symbolCases.map(row => row[0]), ...bracketSizes], parser.table.symbols.map(s => s.str));
+  assert.deepEqual([...symbolCases.map(row => row[0]), ...bracketSizes,
+    'bf', 'max', 'min', 'argmax', 'argmin', 'inf', 'supset', 'TT', 'ii', 'partial',
+    'dd', 'ddd', '    ', '        ', '--', 'limsup', 'liminf', 'log', 'ln', 'exp',
+    'det', 'rank', 'tr', 'ker', 'dim', 'gcd', 'lcm'], parser.table.symbols.map(s => s.str));
   for (const [index, [symbol, source, compact, spaced]] of symbolCases.entries()) {
-    assert.equal(exampleFor(parser.table.symbols[index], parser), source);
+    assert.equal(exampleFor(parser.table.symbols[index], parser), symbol === 'sup' ? 'sup(x)' : source);
     assert.ok(recognized(parser, source, symbol), JSON.stringify({ symbol, source }));
     assert.equal(parser.parseMath(source), output(source, compact), source);
     assert.equal(parser.parseMath(source, true), output(source, spaced), source);
   }
 });
 
-test('the parser initializes with the original vocabulary and four unique size qualifiers', () => {
+test('the parser initializes with one entry per spelling', () => {
   const { symbols } = parser.table;
-  assert.equal(symbols.length, 284);
+  assert.equal(symbols.length, 311);
   assert.equal(new Set(symbols.map(symbol => symbol.str)).size, symbols.length);
 });
 
@@ -41,7 +44,7 @@ for (const expected of fixtures) {
   test(`reference stages and both spacing modes for ${JSON.stringify(source)}`, () => {
     const actual = parser.parseFormula(source);
     for (const stage of ['tokens', 'grouped', 'bound']) {
-      assert.deepEqual(describeTree(source, actual[stage], parser), expected[stage], stage);
+      assert.deepEqual(describeTree(source, actual[stage], parser), output.tree(source, stage, expected[stage]), stage);
     }
     assert.equal(actual.latex, output(source, expected.compact));
     assert.equal(parser.generateLatex(source, actual.bound, true), output(source, expected.spaced));

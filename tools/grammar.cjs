@@ -1,8 +1,9 @@
-// Generate a TextMate fallback from the production vocabulary. Document-level
-// whitespace shortcuts require the real parser and are left to semantic tokens.
+// Generate a TextMate fallback from the production vocabulary. Protect paired
+// spans early so Markdown cannot turn multiplication or scripts into emphasis.
 const fs = require('node:fs');
 const path = require('node:path');
-const { table, bracketSizes, BRACKET_QUALIFIER, SINGLE_LETTER } = require('../dist/parser/symbols.js');
+const { table, bracketSizes, BRACKET_QUALIFIER, SINGLE_LETTER, OPTIONAL_LETTER, ARROWS, RELATIONS } =
+  require('../dist/parser/symbols.js');
 const { symbolCategory } = require('../dist/document/highlighting.js');
 const { brackets } = require('../language-configuration.json');
 
@@ -21,13 +22,19 @@ function keyword(name, type) {
 // Generic operator scopes are the default text color in VS Code's built-in
 // themes. Use the same colored scope as the semantic operator.math tokens.
 const operator = 'keyword.operator.wordlike';
-const joined = spellings(words.filter(s => s.flags & SINGLE_LETTER));
+const joined = spellings(words.filter(s => s.flags & SINGLE_LETTER && !(s.flags & OPTIONAL_LETTER)));
+const differential = spellings(words.filter(s => s.flags & OPTIONAL_LETTER));
+// A longer arrow or relation such as --> or sup= wins over -- or sup.
+const compounds = table.symbols.filter(s => [ARROWS, RELATIONS].includes(s.type) &&
+  s.str.length > 1 && !word.test(s.str)).map(s => s.str).sort(byLength).map(str =>
+  (/^[A-Za-z]/.test(str) ? '(?<![A-Za-z])' : '') + escape(str) + (/[A-Za-z]$/.test(str) ? '(?![A-Za-z])' : ''));
 const constants = table.symbols.filter(s => !word.test(s.str) && symbolCategory(s) === 'enumMember');
 const patterns = [
   { name: 'constant.character.escape.fastmath', match: '§.' },
   { name: 'string.quoted.double.fastmath', match: '"[^"\\n]*"?' },
   { name: 'support.function.latex.fastmath', match: '\\\\(?:[A-Za-z]+|.)' },
   { name: 'constant.numeric.fastmath', match: '[0-9]+' },
+  { name: operator + '.fastmath', match: compounds.join('|') },
   // Match e.g. _|_ as a single symbol before considering a floor closer.
   { name: 'constant.language.fastmath', match: constants.map(s => s.str).sort(byLength).map(escape).join('|') },
   // Keep multi-character brackets together. VS Code cannot match a matrix
@@ -36,6 +43,7 @@ const patterns = [
   { name: 'keyword.control.fastmath',
     match: `(?<![A-Za-z])(?:[lmr]|${bracketSizes.join('|')})(?=[.(){}\\[\\]<>|])` },
   { name: 'keyword.control.fastmath', match: '(?<![A-Za-z])(?:to|of)(?![A-Za-z])' },
+  { name: 'constant.language.fastmath', match: `(?<![A-Za-z])(?:${differential})(?![A-Za-z]{2})` },
   { name: 'entity.name.function.fastmath', match: `(?<![A-Za-z])(?:${joined})(?=[A-Za-z](?![A-Za-z]))` },
   keyword('entity.name.function', 'function'),
   keyword('constant.language', 'enumMember'),
@@ -45,11 +53,25 @@ const patterns = [
 ];
 
 const marker = { 0: { name: 'keyword.other.math.fastmath' } };
+const prose = { include: 'text.html.markdown' };
+const inject = 'L:text.fastmath -markup.raw -markup.inline.raw -markup.fenced_code -meta.math.fastmath -markup.underline.link';
+const gap = '(?<=\\S)   (?=\\S)';
 const grammar = {
   scopeName: 'text.fastmath',
-  patterns: [{ include: 'text.html.markdown' }],
+  patterns: [
+    { name: 'meta.explicit.fastmath', begin: '\\A[ \\t]*<!-- fastmath explicit -->[ \\t]*$',
+      end: '(?!)', patterns: [prose] },
+    prose,
+  ],
   injections: {
-    'L:text.fastmath -markup.raw -markup.inline.raw -markup.fenced_code -meta.math.fastmath -markup.underline.link': {
+    [inject + ' -meta.explicit.fastmath']: {
+      // Require a pair on this line. A TextMate rule cannot distinguish an
+      // unfinished formula at the end of a file from a gap before a line break.
+      patterns: [{ name: 'meta.math.fastmath',
+        begin: gap + '(?=(?:(?!\\]\\()[^$`\\n])*?' + gap + ')',
+        end: gap + '|$', patterns: [{ include: '#math' }] }],
+    },
+    [inject]: {
       patterns: [
         { name: 'meta.math.fastmath', begin: '^\\s*\\$\\$', end: '\\$\\$\\s*$',
           beginCaptures: marker, endCaptures: marker, patterns: [{ include: '#math' }] },

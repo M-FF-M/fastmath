@@ -37,6 +37,14 @@ compile('grouping', [
   '$sum a to b to c of d$ and $sum a + sum of c$.',
   '$$\nf(x) &= x^2 //\nf(2) &= 4\n$$',
 ].join('\n\n'));
+compile('vocabulary', [
+  '$bf1$ and $bf [x + 1]$ and $A^TT$ and $ii$ and $P(r, s)$.',
+  '$max x$ and $min x$ and $inf x$ and $sup x$ and $x supset y$ and $x sup= y$.',
+  '$$argmax_[i in RR] f(i)    argmin_i f(i)$$',
+  '$dd over ddx$ and $int 0 to 1 of x^2 dddx$ and $partial x$ and $ddd$.',
+  '$a--b$ and $x    y        z$ and $a*h*i$.',
+  'Final   [norm A]_oo = max_[i = 1, ..., m ]',
+].join('\n\n'));
 compile('commands', [
   'Grüße, Straße, naïve. [Link](https://example.com/a?b=1&x=2#link).',
   '`a_b` and **text**. $bb1$ and $scriptA$.',

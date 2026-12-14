@@ -35,35 +35,40 @@ function compare(source, changes) {
   const expected = capture(source);
   const parsed = port.parseFormula(source);
   const label = `seed ${seed}, input ${JSON.stringify(source)}`;
-  for (const stage of ['tokens', 'grouped']) {
-    assert.deepEqual(describeTree(source, parsed[stage], port), expected[stage], `${label}, ${stage}`);
+  const stages = {};
+  for (const stage of ['tokens', 'grouped', 'bound']) {
+    const actual = describeTree(source, parsed[stage], port);
+    const original = output.tree(source, stage, expected[stage]);
+    if (!changes) assert.deepEqual(actual, original, `${label}, ${stage}`);
+    else if (!isDeepStrictEqual(actual, original)) stages[stage] = actual;
   }
-  const bound = describeTree(source, parsed.bound, port);
   const spaced = port.generateLatex(source, parsed.bound, true);
-  const changedTree = !isDeepStrictEqual(bound, expected.bound);
+  const changedTree = Object.keys(stages).length > 0;
   const compactExpected = output(source, expected.compact);
   const spacedExpected = output(source, expected.spaced);
   if (changes && (changedTree || parsed.latex !== compactExpected || spaced !== spacedExpected)) {
-    // A changed tree requires a nested command or repeated bound marker.
-    // Emission alone can also change for norms, paired scripts or grouped bb.
+    // Only new tokens and letters formerly qualifying a non-bracket may
+    // change the lexical stages. Keep checking binding and emission separately.
     const symbols = parsed.tokens.groups.filter(t => t.type === 'token')
       .map(t => port.table.symbols[t.tokenID]);
     const has = name => symbols.some(s => s.str === name);
+    const lexical = expected.tokens.some(line => line.includes('unexpected') || /latex .* (open|middle|close)/.test(line))
+      || symbols.some(s => port.table.ids.get(s.str) >= symbolCases.length);
+    if (stages.tokens || stages.grouped) assert.ok(lexical, label);
     const binding = symbols.filter(s => Array.isArray(s.symbol)).length >= 2
       || (source.match(/to/g) ?? []).length >= 2;
-    const rendering = has('||') || (has('^') && has('_')) || has('bb');
-    assert.ok(binding || (!changedTree && rendering), label);
+    const rendering = has('||') || (has('^') && has('_')) || has('bb') || has('sup') || source.includes(', ');
+    assert.ok(lexical || binding || (!changedTree && rendering), label);
     // Keep an exact regression check for changed random cases too. Hash only
     // the differences, avoiding a large duplicate corpus of mostly malformed
     // inputs. Set FASTMATH_SHOW_CHANGES to inspect every difference.
-    const change = JSON.stringify([source, changedTree ? bound : null, parsed.latex, spaced]);
+    const change = JSON.stringify([source, stages, parsed.latex, spaced]);
     if (process.env.FASTMATH_SHOW_CHANGES) console.log(change);
     changes.hash.update(change + '\n');
     changes.outputs++;
     if (changedTree) changes.trees++;
     return;
   }
-  assert.deepEqual(bound, expected.bound, `${label}, bound`);
   assert.equal(parsed.latex, compactExpected, `${label}, compact`);
   assert.equal(spaced, spacedExpected, `${label}, spaced`);
 }
@@ -77,11 +82,11 @@ test('typing prefixes preserve the reference trees and reviewed output', t => {
   t.diagnostic(`${prefixes.size} distinct prefixes`);
 });
 
-test('seeded expressions preserve lexical grouping and match the reviewed binding and output changes', () => {
+test('seeded expressions match the reviewed vocabulary, binding and output changes', () => {
   const changes = { hash: createHash('sha256'), outputs: 0, trees: 0 };
   for (const source of combinations(process.env.FASTMATH_STRESS ? 50000 : 5000)) compare(source, changes);
   const actual = [changes.outputs, changes.trees, changes.hash.digest('hex')];
   assert.deepEqual(actual, process.env.FASTMATH_STRESS
-    ? [7153, 949, 'e5e61d0a74264fd127397dedfb3659f6ee928dfa15c5bada03f022e20eb76472']
-    : [733, 76, '263596767e415329b8c791206f5c0015399bc541005e0753eee3edc1777a03aa']);
+    ? [7822, 1437, 'd6d4ebff3b772fadf2e7d76e073829c2716db6684b92b472775910bbcaf45058']
+    : [790, 118, '0e9f5a7e2308fff331a4220403b6658c9a33a9bf5437d0784b5fc82ef7dd7e41']);
 });

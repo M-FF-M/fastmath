@@ -7,7 +7,33 @@ import { Diagnostics } from './diagnostics';
 import { registerActions } from './actions';
 import { exportFile } from './export';
 
+/** TextMate works one line at a time. Only the document parser knows
+ * whether a gap at the end of a paragraph reaches EOF or an indented
+ * block is math. Semantic colors alone don't clear Markdown italics. */
+function protectMathStyle(context: vscode.ExtensionContext) {
+  const normal = vscode.window.createTextEditorDecorationType({
+    fontStyle: 'normal', rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  });
+  function update(editor: vscode.TextEditor) {
+    const doc = editor.document;
+    if (!isFastMath(doc)) return;
+    const ranges = snapshot(doc).formulas
+      .filter(f => f.delimiter !== 'dollars' && /[_*]/.test(f.text))
+      .map(f => new vscode.Range(doc.positionAt(f.offsets[0]), doc.positionAt(f.offsets.at(-1)!)));
+    editor.setDecorations(normal, ranges);
+  }
+  context.subscriptions.push(normal,
+    vscode.window.onDidChangeVisibleTextEditors(editors => editors.forEach(update)),
+    vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+      if (!contentChanges.length || !isFastMath(document)) return;
+      for (const editor of vscode.window.visibleTextEditors)
+        if (editor.document === document) update(editor);
+    }));
+  vscode.window.visibleTextEditors.forEach(update);
+}
+
 export function activate(context: vscode.ExtensionContext) {
+  protectMathStyle(context);
   const diagnostics = new Diagnostics();
   const previews = new Previews(context.extensionUri, diagnostics);
   context.subscriptions.push(diagnostics);

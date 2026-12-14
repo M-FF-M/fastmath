@@ -1,12 +1,19 @@
 import {
   BRACKETS, BRACKET_QUALIFIER, CLOSING_B, DEFAULT_B, DEFAULT2_B, GROUPING_B,
-  FIXED_SIZE, MIDDLE_B, NOT_INLINE, OPENING_B, SINGLE_LETTER, table,
+  FIXED_SIZE, MIDDLE_B, NOT_INLINE, OPENING_B, OPTIONAL_LETTER, SINGLE_LETTER, table,
 } from './symbols';
 import type { Atom, GroupList, Literal, SymbolToken } from './types';
 
 export const isLetter = (c: string) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
 export const isDigit = (c: string) => c >= '0' && c <= '9';
 const isSpace = (c: string) => c === ' ' || c === '\n' || c === '\r';
+
+/** Short gaps split runs. Leave longer gaps for the tokenizer, which reads
+ * eight spaces before four. Never count across line endings or inside quotes. */
+function skipSeparators(text: string, pos: number): number {
+  while (isSpace(text[pos]) && !text.startsWith('    ', pos)) pos++;
+  return pos;
+}
 
 function singleArgument(text: string, pos: number): boolean {
   return (isLetter(text[pos]) && !isLetter(text[pos + 1]))
@@ -50,7 +57,8 @@ export function readToken(text: string, start: number): Atom {
     const tokenID = table.ids.get(text.slice(start, end));
     if (tokenID === undefined) continue;
     const { flags } = table.symbols[tokenID];
-    const joined = (flags & SINGLE_LETTER) !== 0 && singleArgument(text, end);
+    const joined = (flags & SINGLE_LETTER) !== 0 && singleArgument(text, end)
+      && (!(flags & OPTIONAL_LETTER) || isLetter(text[end]));
     const splitsWord = isLetter(text[end - 1]) && isLetter(text[end]);
     const splitsNumber = isDigit(text[end - 1]) && isDigit(text[end]);
     if (!joined && (splitsWord || splitsNumber)) continue;
@@ -92,8 +100,7 @@ export function fixedSize(atom: Atom): boolean {
  * acquire an implied l/r while square grouping brackets stay invisible. */
 export function tokenizeMath(text: string): GroupList<Atom> {
   const groups: Atom[] = [];
-  let pos = 0;
-  while (isSpace(text[pos])) pos++;
+  let pos = skipSeparators(text, 0);
   const startIdx = pos;
   let endIdx = pos;
   let pending: SymbolToken | undefined;
@@ -104,16 +111,16 @@ export function tokenizeMath(text: string): GroupList<Atom> {
     // A quoted atom excludes its quotes. Advance past a closing quote, if present.
     endIdx = token.endIdx;
     if (token.type === 'string' && token.explicitString && endIdx < text.length) endIdx++;
-    pos = endIdx;
-    while (isSpace(text[pos])) pos++;
+    pos = skipSeparators(text, endIdx);
 
     const symbol = token.type === 'token' ? table.symbols[token.tokenID] : undefined;
     const flags = symbol?.flags ?? 0;
     if (pending) {
-      if (symbol && (symbol.type !== BRACKETS || flags & BRACKET_QUALIFIER)) {
+      // Only a recognized bracket can claim a qualifier. In P(r, s), r is
+      // a variable and the comma remains an ordinary punctuation token.
+      if (symbol?.type !== BRACKETS || flags & BRACKET_QUALIFIER) {
         groups.push({ ...pending, type: 'string' });
       } else {
-        if (token.type === 'string') token.unexpected = true;
         const qualifier = table.symbols[pending.tokenID].flags;
         // A fixed size specifies no direction. Parentheses and similar
         // delimiters still group normally. Bars and dots remain neutral.

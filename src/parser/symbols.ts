@@ -22,7 +22,9 @@ export const DEFAULT2_B = (1 << 9); // this should be treated like a bracket pre
 export const ESC_CHAR = (1 << 10); // escape character
 export const STRING_DELIM = (1 << 11); // string delimiter
 export const FIXED_SIZE = (1 << 12); // size just the adjacent delimiter
+export const OPTIONAL_LETTER = (1 << 13); // dd and ddd take an attached letter only
 export const bracketSizes: readonly string[] = ['big', 'Big', 'bigg', 'Bigg'];
+export const horizontalPipe = '\\rotatebox[origin=c]{90}{$|$}';
 
 export const TO_OF_TO_STR = 'to'; // string for the "to"-part of a to-of-group (could be changed)
 export const TO_OF_OF_STR = 'of'; // string for the "of"-part of a to-of-group (could be changed)
@@ -67,9 +69,6 @@ const definitions: Definition[] = [
   ['l', '\\left', 1, BRACKETS, OPENING_B | BRACKET_QUALIFIER],
   ['r', '\\right', 1, BRACKETS, CLOSING_B | BRACKET_QUALIFIER],
   ['m', '\\midd', 2, BRACKETS, BRACKET_QUALIFIER],
-  ...bracketSizes.map<Definition>(name => [
-    name, '\\' + name, 2, BRACKETS, BRACKET_QUALIFIER | FIXED_SIZE,
-  ]),
   ['.', '.', 2, BRACKETS, OPENING_B | CLOSING_B],
   ['[[', '\\llbracket', 3, BRACKETS, OPENING_B | DEFAULT_B],
   [']]', '\\rrbracket', 3, BRACKETS, CLOSING_B | DEFAULT_B],
@@ -125,7 +124,6 @@ const definitions: Definition[] = [
   ['sub=', '\\subseteq', 1, RELATIONS],
   ['!sub=', '\\nsubseteq', 3, RELATIONS],
   ['sub!=', '\\subsetneq', 1, RELATIONS],
-  ['sup', '\\supset', 1, RELATIONS],
   ['!sup', '\\not\\supset', 2, RELATIONS],
   ['sup=', '\\supseteq', 1, RELATIONS],
   ['!sup=', '\\nsupseteq', 3, RELATIONS],
@@ -273,6 +271,7 @@ const definitions: Definition[] = [
 
   // Functions
   ['lim', '\\lim', 1, FUNCTIONS],
+  ['sup', '\\sup', 1, FUNCTIONS],
   ['cos', '\\cos', 1, FUNCTIONS],
   ['sin', '\\sin', 1, FUNCTIONS],
   ['tan', '\\tan', 1, FUNCTIONS],
@@ -318,9 +317,44 @@ const definitions: Definition[] = [
   ['%', '\\%', 4, SYMBOLS],
   ['#', '\\#', 4, SYMBOLS],
 ];
-/** Prepare once at module load. Retain the original lexicographic token IDs for
- * comparison, but use a spelling lookup instead of repeating binary searches. */
-function prepareSymbols(entries: Definition[]) {
+// Append new spellings in release order to preserve all existing token IDs.
+const additions: Definition[] = [
+  ...bracketSizes.map<Definition>(name => [
+    name, '\\' + name, 2, BRACKETS, BRACKET_QUALIFIER | FIXED_SIZE,
+  ]),
+  [['bf', 0], ['\\mathbf{', 0, '}'], 1, TEXT, SINGLE_LETTER],
+  ['max', '\\max', 1, FUNCTIONS],
+  ['min', '\\min', 1, FUNCTIONS],
+  ['argmax', '\\operatorname*{arg\\,max}', 1, FUNCTIONS],
+  ['argmin', '\\operatorname*{arg\\,min}', 1, FUNCTIONS],
+  ['inf', '\\inf', 1, FUNCTIONS],
+  ['supset', '\\supset', 1, RELATIONS],
+  ['TT', '{\\scriptscriptstyle \\mathsf{T}}', 1, TEXT],
+  ['ii', '\\mathbf{i}', 1, TEXT],
+  ['partial', '\\partial', 1, SYMBOLS],
+  ['dd', ['\\mathrm{d}', 0], 1, TEXT, SINGLE_LETTER | OPTIONAL_LETTER],
+  ['ddd', ['\\,\\mathrm{d}', 0], 1, TEXT, SINGLE_LETTER | OPTIONAL_LETTER],
+  ['    ', '\\quad', 2, MATRICES],
+  ['        ', '\\qquad', 2, MATRICES],
+  ['--', horizontalPipe, 2, SYMBOLS],
+  ['limsup', '\\limsup', 2, FUNCTIONS],
+  ['liminf', '\\liminf', 2, FUNCTIONS],
+  ['log', '\\log', 1, FUNCTIONS],
+  ['ln', '\\ln', 1, FUNCTIONS],
+  ['exp', '\\exp', 1, FUNCTIONS],
+  ['det', '\\det', 1, FUNCTIONS],
+  ['rank', '\\operatorname{rank}', 2, FUNCTIONS],
+  ['tr', '\\operatorname{tr}', 2, FUNCTIONS],
+  ['ker', '\\ker', 2, FUNCTIONS],
+  ['dim', '\\dim', 2, FUNCTIONS],
+  ['gcd', '\\gcd', 2, FUNCTIONS],
+  ['lcm', '\\operatorname{lcm}', 2, FUNCTIONS],
+];
+
+/** Original IDs follow lexical order. Later spellings use the same lookup
+ * table and longest-match tokenizer without renumbering earlier entries. */
+function prepareSymbols(original: Definition[], extra: Definition[]) {
+  const entries = original.concat(extra);
   const keys = entries.map(([symbol]) => {
     if (typeof symbol === 'string') return symbol;
     const words = symbol.filter(part => typeof part === 'string');
@@ -328,12 +362,7 @@ function prepareSymbols(entries: Definition[]) {
     return words[0];
   });
   const ids = new Map<string, number>();
-  // Keep the original token IDs stable. New size qualifiers follow the
-  // original alphabet in increasing size order.
-  const ordered = keys.slice().sort((a, b) => {
-    const rank = bracketSizes.indexOf(a) - bracketSizes.indexOf(b);
-    return rank || (a < b ? -1 : a > b ? 1 : 0);
-  });
+  const ordered = keys.slice(0, original.length).sort().concat(keys.slice(original.length));
   ordered.forEach((key, index) => {
     if (!key || ids.has(key) || key === TO_OF_TO_STR || key === TO_OF_OF_STR)
       throw new Error(`Invalid, duplicate or reserved symbol: ${key}`);
@@ -368,7 +397,7 @@ function prepareSymbols(entries: Definition[]) {
   };
 }
 
-export const table = prepareSymbols(definitions);
+export const table = prepareSymbols(definitions, additions);
 export const bracketNames = {
   [OPENING_B]: 'open', [CLOSING_B]: 'close', [MIDDLE_B]: 'middle',
 };

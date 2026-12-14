@@ -77,6 +77,28 @@ test('match only consumed arguments, including full roots, limits, quoted and jo
   assert.deepEqual(matches('> $$\r\n> ro`ot 3 [a\r\n> + b]\r\n> $$'), ['3', '[a', '+ b]']);
 });
 
+test('new spellings have separate semantic ranges and highlight only real arguments', () => {
+  assert.deepEqual(tokens('Final   ddx    dddY        bf1'), [
+    ['dd', 'enumMember'], ['x', 'variable'], ['    ', 'operator'],
+    ['ddd', 'enumMember'], ['Y', 'variable'], ['        ', 'operator'],
+    ['bf', 'function'], ['1', 'number'],
+  ]);
+  assert.deepEqual(tokens('$TT ii partial -- supset sup= r,$').slice(0, 7), [
+    ['TT', 'enumMember'], ['ii', 'enumMember'], ['partial', 'enumMember'], ['--', 'enumMember'],
+    ['supset', 'operator'], ['sup=', 'operator'], ['r', 'variable'],
+  ]);
+  for (const word of ['max', 'min', 'inf', 'sup', 'argmax', 'argmin']) {
+    assert.deepEqual(tokens('$' + word + ' x$')[0], [word, 'function']);
+    assert.deepEqual(matches('$`' + word + ' x$'), []);
+  }
+  assert.deepEqual(matches('$b`f1$'), ['1']);
+  assert.deepEqual(matches('$b`f [a + b]$'), ['[a + b]']);
+  assert.deepEqual(matches('$d`dx$'), ['x']);
+  assert.deepEqual(matches('Final   dd`dY'), ['Y']);
+  for (const body of ['d`d', 'd`d x', 'd`d1', 'd`d over ddx', 'dd`d x'])
+    assert.deepEqual(matches('$' + body + '$'), [], body);
+});
+
 test('bracket partners include their qualifiers and never include synthetic delimiters', () => {
   assert.deepEqual(matches('$sqrt `[(x)]$'), ['[', ']']);
   assert.deepEqual(matches('$sqrt [(x)]`$'), ['[', ']']);

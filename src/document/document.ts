@@ -17,6 +17,10 @@ function markdownTree(src: DocumentSource, spans: Map<number, FormulaSource>) {
   tree.iterate({
     enter({ name, from, to }) {
       if (name !== 'InlineMath' && name !== 'InlineCode') return;
+      // Only a closed span can protect a pipe. Otherwise a final unfinished
+      // formula would hide table separators before cells have been identified.
+      const span = spans.get(from);
+      if (span?.delimiter === 'spaces' && span.offsets.at(-1) === span.to) return false;
       pieces.push(src.text.slice(start, from), src.text.slice(from, to).replaceAll('|', '.'));
       start = to;
       return false;

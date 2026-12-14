@@ -36,6 +36,7 @@ export function preamble(doc: FastMathDocument, links: boolean, diagnostics: Iss
   }
 
   const packages = ['amsmath', 'amssymb'];
+  if (commands.has('rotatebox')) packages.push('graphicx');
   if (commands.has('llbracket') || commands.has('rrbracket')) packages.push('stmaryrd');
   // The original bbm font only contains 1 and 2. Select a complete digit
   // alphabet only when needed. Loading bboldx.sty would also change \mathbb

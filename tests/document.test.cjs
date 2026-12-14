@@ -64,12 +64,35 @@ test('three internal spaces delimit a formula while dollars, code and hard break
   assert.deepEqual(math('For   x in RR   we have   x^2   .'), ['x in RR', 'x^2']);
   assert.deepEqual(math('For   $x$   and $a   b$.'), ['x', 'a   b']);
   assert.deepEqual(math('For   x\\$y   or   x§$y   here.'), ['x\\$y', 'x§$y']);
-  for (const text of ['a    x    b', 'a   x', 'a   b   \nc', 'a   `x`   b', 'a   x\nb   y',
+  for (const text of ['a    x    b', 'a   x\n', 'a   b   \nc', 'a   `x`   b', 'a   x\nb',
     '[foo](https://x/abc   "title   text")', '<!-- fastmath explicit -->\nFor   x   here']) {
     assert.deepEqual(math(text), [], text);
   }
   const doc = parseDocument('For   x   here   \nnext');
   assert.equal(doc.root.children[0].children.at(-1).name, 'HardBreak');
+});
+
+test('only the physical end of the file can close an unfinished triple-space formula', () => {
+  const { exportDocument } = require('../dist/export/tex');
+  for (const tail of ['x', 'x ', 'x + y', 'x    y', 'dd over ddx', 'a*h*i', 'x\\']) {
+    const source = '😀   first\r\nLast   ' + tail;
+    const [formula] = parseDocument(source).formulas;
+    assert.deepEqual(math(source), [tail]);
+    assert.equal(formula.to, source.length);
+    assert.equal(formula.offsets.at(-1), source.length);
+    assert.equal(source.slice(formula.offsets[0]), tail);
+    assert.deepEqual(math(source + '\r\n'), []);
+  }
+  assert.deepEqual(math('a   x   '), ['x']);
+  assert.deepEqual(math('a   x\nb   y'), ['y']);
+  assert.deepEqual(math('a   x   or   y'), ['x', 'y']);
+  assert.deepEqual(math('a   $x$   b'), ['x']);
+  assert.deepEqual(math('a   '), []);
+  assert.deepEqual(math('<!-- fastmath explicit -->\nFor   x'), []);
+  assert.deepEqual(math('[foo   x](url)'), []);
+  assert.deepEqual(math('| A | B |\n| --- | --- |\n| a   x | y |'), []);
+  assert.deepEqual(math('A | B\n--- | ---\na | b   x'), ['x']);
+  assert.ok(exportDocument(parseDocument('Final   bf1')).tex.includes('Final \\(\\mathbf{1}\\)\n'));
 });
 
 test('only isolated top-level runs have indentation removed', () => {

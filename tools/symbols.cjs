@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const parser = require('../dist/parser/parser');
-const { table, HEADERS, SINGLE_LETTER, BRACKET_QUALIFIER, GROUPING_B, DEFAULT_B, DEFAULT2_B,
+const { table, HEADERS, SINGLE_LETTER, OPTIONAL_LETTER, BRACKET_QUALIFIER, GROUPING_B, DEFAULT_B, DEFAULT2_B,
   OPENING_B, ESC_CHAR, STRING_DELIM, TO_OF_GROUP, BRACKETS, MATRICES, RELATIONS, OPERATORS,
   ARROWS, TEXT, FUNCTIONS, SYMBOLS } = require('../dist/parser/symbols');
 const { formulaInput } = require('../dist/document/inline');
@@ -19,6 +19,7 @@ const simpleTypes = {
 function role({ symbol, flags, type }) {
   if (flags & ESC_CHAR) return 'Escape';
   if (flags & STRING_DELIM) return 'Quote';
+  if (flags & OPTIONAL_LETTER) return 'Optional attached letter';
   if (flags & BRACKET_QUALIFIER) return 'Qualifier';
   if (flags & (GROUPING_B | DEFAULT_B | DEFAULT2_B)) {
     const direction = flags & OPENING_B ? 'Open' : 'Close';
@@ -33,11 +34,12 @@ function role({ symbol, flags, type }) {
 }
 
 function code(value) {
-  return '`' + value.replaceAll('\t', '⇥') + '`';
+  return '`' + value.replaceAll('\t', '⇥').replace(/ {4,}/g, gap => '␠'.repeat(gap.length)) + '`';
 }
 
 function row(symbol) {
   const { str, flags } = symbol;
+  const spelling = flags & ESC_CHAR ? '§' : str;
   const [example, note] = notes[str] ?? [];
   const input = example ?? exampleFor(symbol, parser);
   const formula = formulaInput(input);
@@ -47,7 +49,7 @@ function row(symbol) {
   const tips = [];
   if (flags & SINGLE_LETTER) tips.push('Also ' + code(str + 'x') + '.');
   if (note) tips.push(note);
-  const cells = [code(str), role(symbol), code(input), code(parser.parseMath(formula)), tips.join(' ')];
+  const cells = [code(spelling), role(symbol), code(input), code(parser.parseMath(formula)), tips.join(' ')];
   // GitHub tables require escaped pipes even inside inline code.
   return '| ' + cells.map(cell => cell.replaceAll('|', '\\|')).join(' | ') + ' |';
 }
@@ -61,8 +63,8 @@ function reference() {
     `All ${table.symbols.length} spellings from [symbols.ts](src/parser/symbols.ts), grouped by category.`,
     'The input column shows formula bodies. Add dollar signs for inline math in a',
     'document. See [grouping and spacing](README.md#grouping-and-spacing) for the rules.', '',
-    'The first column uses the standalone parser spelling. In documents use `§`',
-    'for its `$` escape. Each `⇥` represents one actual tab. The output shows',
+    'The first column shows what to type in a `.fmmd` file.',
+    'Each `⇥` represents one tab and each `␠` one space. The output shows',
     'the complete LaTeX fragment for the example, before display wrappers or',
     'preview adjustments. The words `to` and `of` mark bounds in context.', '',
     HEADERS.map(name => `[${name}](#${name.toLowerCase().replaceAll('.', '').replaceAll(',', '').replaceAll(' ', '-')})`).join(' · '),

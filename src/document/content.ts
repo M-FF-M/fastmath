@@ -137,7 +137,7 @@ export function contentBlocks(doc: FastMathDocument): Block[] {
         offset: from - blockStart, length: to - from };
       if (formula.delimiter !== 'spaces') return [item];
       const before = /[([{]/.test(source[from - 1]) ? '' : ' ';
-      const after = /[.,;:!?)\]}]/.test(source[to]) ? '' : ' ';
+      const after = to === source.length || /[.,;:!?)\]}]/.test(source[to]) ? '' : ' ';
       return [before, item, after];
     }
 

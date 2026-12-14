@@ -1,4 +1,4 @@
-import { ARROWS, CLOSING_B, GROUPING_B, OPENING_B, OPERATORS, RELATIONS, table, TO_OF_GROUP } from './symbols';
+import { ARROWS, CLOSING_B, GROUPING_B, OPENING_B, OPERATORS, OPTIONAL_LETTER, RELATIONS, table, TO_OF_GROUP } from './symbols';
 import { fixedSize, isDigit, isLetter } from './tokenize';
 import type { Expression, SymbolToken } from './types';
 
@@ -23,6 +23,10 @@ export function generateLatex(source: string, root: Expression, insertSpaces = f
   function render(node: Expression, omitGrouping = false): string {
     switch (node.type) {
       case 'string':
+        // Retain a separator after an ordinary comma in argument lists.
+        if (source[node.startIdx] === ',' && !node.explicitString && !node.escChar
+          && source[node.endIdx] === ' ' && !source.startsWith('    ', node.endIdx)) return ', ';
+        return source.slice(node.startIdx, node.endIdx);
       case 'latex':
         return source.slice(node.startIdx, node.endIdx);
       case 'groupList':
@@ -106,7 +110,7 @@ export function generateLatex(source: string, root: Expression, insertSpaces = f
   }
 
   function expand(token: SymbolToken): string {
-    const { str, latex } = table.symbols[token.tokenID];
+    const { str, latex, flags } = table.symbols[token.tokenID];
     const args = token.arguments ?? [];
     if ((str === '^' || str === '_') && args[0] && args[1]) return scripts(token);
     // The pair is a choice of left/right commands, not two consecutive
@@ -130,6 +134,7 @@ export function generateLatex(source: string, root: Expression, insertSpaces = f
         if (args[1]) result = join(result, '^{' + render(args[1], true) + '}');
       } else {
         const arg = args[part];
+        if (!arg && flags & OPTIONAL_LETTER) continue;
         if (!arg) throw new Error(`Unbound argument ${part} of ${str}`);
         result = join(result, render(arg, true));
       }

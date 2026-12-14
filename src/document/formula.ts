@@ -33,7 +33,6 @@ function analyzeTree(span: FormulaSource, atoms: Atom[], root: Expression) {
     issues.push({ from, to: span.offsets[endIdx], message });
   }
   for (const token of atoms) {
-    if (token.unexpected) report(token, 'Expected a bracket after the qualifier.');
     if (token.type !== 'string') continue;
     const word = span.text.slice(token.startIdx, token.endIdx);
     if (word === 'to' || word === 'of') keywords.add(token.startIdx);

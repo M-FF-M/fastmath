@@ -1,11 +1,11 @@
 # FastMath symbol reference
 
-All 284 spellings from [symbols.ts](src/parser/symbols.ts), grouped by category.
+All 311 spellings from [symbols.ts](src/parser/symbols.ts), grouped by category.
 The input column shows formula bodies. Add dollar signs for inline math in a
 document. See [grouping and spacing](README.md#grouping-and-spacing) for the rules.
 
-The first column uses the standalone parser spelling. In documents use `§`
-for its `$` escape. Each `⇥` represents one actual tab. The output shows
+The first column shows what to type in a `.fmmd` file.
+Each `⇥` represents one tab and each `␠` one space. The output shows
 the complete LaTeX fragment for the example, before display wrappers or
 preview adjustments. The words `to` and `of` mark bounds in context.
 
@@ -16,7 +16,7 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | Symbol | Type | Input | LaTeX output | Notes |
 | --- | --- | --- | --- | --- |
 | `"` | Quote | `text "if x is positive"` | `\textrm{if x is positive}` | Quotes preserve spaces and suppress keyword matching. Use `text` for upright text. |
-| `$` | Escape | `a§*b` | `a*b` | Use § in a document. The standalone parser uses a dollar sign to escape one character. |
+| `§` | Escape | `a§*b` | `a*b` | Escape the next character. The standalone parser uses the legacy escape character `$`. |
 
 ## Brackets
 
@@ -34,7 +34,7 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `_\|` | Close delimiter | `\|_ x _\|` | `\left\lfloor x\right\rfloor` |  |
 | `l` | Qualifier | `l[x r]` | `\left[x\right]` | Attach to the opening delimiter. A space after `l` makes it a letter. |
 | `m` | Qualifier | `l(x m\| y r)` | `\left(x\midd\|y\right)` | The exporter defines `\midd` as `\middle`. |
-| `r` | Qualifier | `l[x r]` | `\left[x\right]` | Attach to the closing delimiter. Separate it from preceding letters. |
+| `r` | Qualifier | `l[x r]` | `\left[x\right]` | Attach to the closing delimiter. In `P(r, s)` the comma leaves r as a variable. |
 | `{` | Open delimiter | `{ x }` | `\left\{x\right\}` |  |
 | `\|` | Delimiter | `l\|x r\|` | `\left\|x\right\|` | Use `abs x` for a single argument. |
 | `\|_` | Open delimiter | `\|_ x _\|` | `\left\lfloor x\right\rfloor` |  |
@@ -68,6 +68,8 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `ubrace` | Prefix, 1 argument | `ubrace x` | `\underbrace{x}` |  |
 | `uset` | Prefix, 2 arguments | `uset n x` | `\underset{n}{x}` | Place the first argument below the second. |
 | `{:` | Open delimiter | `{: x & x>=0 // -x & x<0 :}` | `\begin{cases}x&x\geq0\\-x&x<0\end{cases}` | Each row contains a value and a condition. |
+| `␠␠␠␠` | Layout | `x␠␠␠␠y` | `x\quad y` | Four spaces inside math give the same gap as one tab. |
+| `␠␠␠␠␠␠␠␠` | Layout | `x␠␠␠␠␠␠␠␠y` | `x\qquad y` | Eight spaces inside math give the same gap as two tabs. |
 
 ## Relations
 
@@ -100,7 +102,6 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `sub` | Relation | `x sub y` | `x\subset y` |  |
 | `sub!=` | Relation | `x sub!= y` | `x\subsetneq y` |  |
 | `sub=` | Relation | `x sub= y` | `x\subseteq y` |  |
-| `sup` | Relation | `x sup y` | `x\supset y` |  |
 | `sup!=` | Relation | `x sup!= y` | `x\supsetneq y` |  |
 | `sup=` | Relation | `x sup= y` | `x\supseteq y` |  |
 | `\|-` | Relation | `x \|- y` | `x\vdash y` |  |
@@ -108,6 +109,7 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `~` | Relation | `x ~ y` | `x\sim y` |  |
 | `~=` | Relation | `x ~= y` | `x\cong y` |  |
 | `~~` | Relation | `x ~~ y` | `x\approx y` |  |
+| `supset` | Relation | `A supset B` | `A\supset B` | Formerly `sup`. The related spellings `sup=`, `sup!=`, `!sup` and `!sup=` are unchanged. |
 
 ## Operators
 
@@ -278,6 +280,11 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `vec` | Prefix, 1 argument | `vec x` | `\vec{x}` | Also `vecx`. |
 | `xi` | Text | `xi` | `\xi` |  |
 | `zeta` | Text | `zeta` | `\zeta` |  |
+| `bf` | Prefix, 1 argument | `bf1` | `\mathbf{1}` | Also `bfx`. Upright bold letters and digits. Use `bf [A + B]` for a group. |
+| `TT` | Text | `A^TT` | `A^{{\scriptscriptstyle \mathsf{T}}}` | Small sans-serif T for a transpose. |
+| `ii` | Text | `ii^2 = -1` | `\mathbf{i}^{2}=-1` | Bold i for the imaginary unit. |
+| `dd` | Optional attached letter | `dd over ddx` | `\frac{\mathrm{d}}{\mathrm{d}x}` | Also `ddx`. Upright differential. A space ends the command. |
+| `ddd` | Optional attached letter | `int 0 to 1 of f(x) dddx` | `\int_{0}^{1}f\left(x\right)\,\mathrm{d}x` | Also `dddx`. The differential includes a leading thin space. |
 
 ## Fractions, sums, etc.
 
@@ -313,8 +320,26 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `sec` | Function | `sec(x)` | `\sec\left(x\right)` |  |
 | `sin` | Function | `sin x` | `\sin x` | Prints the function name only. Write `sqrt [sin x]` to put both the name and x under a root. |
 | `sinh` | Function | `sinh(x)` | `\sinh\left(x\right)` |  |
+| `sup` | Function | `sup A` | `\sup A` | Supremum. Use `supset` for the superset relation. |
 | `tan` | Function | `tan(x)` | `\tan\left(x\right)` |  |
 | `tanh` | Function | `tanh(x)` | `\tanh\left(x\right)` |  |
+| `max` | Function | `max(x)` | `\max\left(x\right)` |  |
+| `min` | Function | `min(x)` | `\min\left(x\right)` |  |
+| `argmax` | Function | `argmax_[x in RR] f(x)` | `\operatorname*{arg\,max}_{x\in\mathbb{R}}f\left(x\right)` | An ordinary subscript supplies the constraint. |
+| `argmin` | Function | `argmin_x f(x)` | `\operatorname*{arg\,min}_{x}f\left(x\right)` | Subscripts appear beneath the operator in display math. |
+| `inf` | Function | `inf A` | `\inf A` | Infimum. |
+| `limsup` | Function | `limsup(x)` | `\limsup\left(x\right)` |  |
+| `liminf` | Function | `liminf(x)` | `\liminf\left(x\right)` |  |
+| `log` | Function | `log(x)` | `\log\left(x\right)` |  |
+| `ln` | Function | `ln(x)` | `\ln\left(x\right)` |  |
+| `exp` | Function | `exp(x)` | `\exp\left(x\right)` |  |
+| `det` | Function | `det(x)` | `\det\left(x\right)` |  |
+| `rank` | Function | `rank(x)` | `\operatorname{rank}\left(x\right)` |  |
+| `tr` | Function | `tr(x)` | `\operatorname{tr}\left(x\right)` |  |
+| `ker` | Function | `ker(x)` | `\ker\left(x\right)` |  |
+| `dim` | Function | `dim(x)` | `\dim\left(x\right)` |  |
+| `gcd` | Function | `gcd(x)` | `\gcd\left(x\right)` |  |
+| `lcm` | Function | `lcm(x)` | `\operatorname{lcm}\left(x\right)` |  |
 
 ## Symbols
 
@@ -344,5 +369,7 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `square` | Symbol | `square` | `\square` |  |
 | `vdots` | Symbol | `vdots` | `\vdots` |  |
 | `wp` | Symbol | `wp` | `\wp` |  |
+| `partial` | Symbol | `partial f` | `\partial f` | Another spelling of `part`. |
+| `--` | Symbol | `--` | `\rotatebox[origin=c]{90}{$\|$}` | Horizontal bar. Export uses `graphicx` and the preview uses a centered rule. |
 
 Generated by `npm run build`. Edit [usage notes](tools/symbol-notes.cjs) to customize examples.

@@ -31,7 +31,11 @@ $$
   lines as above. Use this form inside lists and blockquotes.
 - **Whitespace shortcuts** produce the same result below. Put exactly three
   spaces on each side of an inline formula, with prose or punctuation outside
-  both runs. At a line boundary, use dollars. For a display, indent every line
+  both runs. On the last line of the file, `For   x^2` already previews and
+  exports the formula as you type. The end of the file can replace the closing
+  three spaces. A newline ends this shortcut, so use `$x^2$` to keep a formula
+  at the end of a line when you continue writing on the next one.
+  For a display, indent every line
   with at least two spaces or one tab. Leave a blank line on each side.
   The beginning and end of the file also count as blank lines.
 
@@ -65,14 +69,46 @@ For instance, type `$a over b$` to write a fraction in a paragraph.
 Spellings are case-sensitive. FastMath looks for the longest matching token,
 so `*`, `**` and `***` have three different meanings. A keyword generally needs
 a boundary between it and the next letter. For example, `sinx` stays a string
-of letters, while `sin x` produces `\sin x`. Names such as `sin` and `cos`
-print a function name without taking an argument. Some commands such as
-`hat` and `bb` accept a single attached letter or digit.
+of letters, while `sin x` produces `\sin x`. Commands such as `hat`, `bb`
+and `bf` accept a single attached letter or digit.
+
+### Functions, vectors and differentials
+
+Like `sin` and `cos`, the names `max`, `min`, `inf`, `sup`, `argmax` and
+`argmin` print an operator without consuming the next group. Use an ordinary
+subscript for a constraint. For instance, `argmax_[x in RR] f(x)` places
+the constraint below “arg max” in a display.
+
+The same rule applies to `limsup`, `liminf`, `log`, `ln`, `exp`, `det`,
+`rank`, `tr` (trace), `ker`, `dim`, `gcd` and `lcm`. For example, write
+`limsup_[n -> oo] a_n` for the limit superior of a sequence.
+
+| Formula | LaTeX | Meaning |
+| --- | --- | --- |
+| `max_i` | `\max_{i}` | Maximum over i |
+| `argmin_i` | `\operatorname*{arg\,min}_{i}` | Minimizing index |
+| `sup A` | `\sup A` | Supremum of A |
+| `A supset B` | `A\supset B` | A is a superset of B |
+| `bf1` | `\mathbf{1}` | Bold digit |
+| `bf [A + B]` | `\mathbf{A+B}` | Bold group |
+| `A^TT` | `A^{{\scriptscriptstyle \mathsf{T}}}` | Transpose of A |
+| `ii^2 = -1` | `\mathbf{i}^{2}=-1` | Imaginary unit |
+| `dd over ddx` | `\frac{\mathrm{d}}{\mathrm{d}x}` | Derivative with respect to x |
+| `int 0 to 1 of x^2 dddx` | `\int_{0}^{1}x^{2}\,\mathrm{d}x` | Thin space before the differential |
+| `partial f` | `\partial f` | Partial derivative symbol, also written `part` |
+
+**Upgrading from 0.2.x** — Replace standalone `sup` with `supset` wherever
+you meant ⊃. The related spellings `sup=`, `sup!=`, `!sup` and `!sup=`
+keep their previous meanings.
+
+Both `dd` and `ddd` work alone. Each can take one immediately attached
+letter, as in `ddx`. A space ends the command. In `dd x` the x is separate,
+and `ddxy` stays a word. The existing `ddot` accent and `ddots` still work.
 
 ## Grouping and spacing
 
 **Spaces decide how much of a formula a command consumes.** First find the
-bracket pairs. At each level, spaces split the formula into runs of adjacent
+bracket pairs. At each level, short gaps split the formula into runs of adjacent
 tokens. A bracketed expression stays together even if it contains spaces.
 A command separated from its argument by a space can consume the whole next
 run. Inside a run, a command takes the next token or bracketed group.
@@ -144,9 +180,13 @@ Write `(x+y)^2` to show the parentheses around the sum.
 - `l`, `m` and `r` qualify a left, middle or right delimiter. For example,
   `{x m| x in RR}` puts a vertical bar inside a set. Use `abs x` or `norm x`
   for absolute values or norms. `l||x r||` prints one double bar on each side,
-  just like `norm x`. An unqualified `||` emits a single `\Vert`.
+  just like `norm x`. For the infinity norm, type `[norm A]_oo` so that the
+  subscript applies to the norm. An unqualified `||` emits a single `\Vert`.
 
 #### Keeping the letters l and r
+
+Only a recognized bracket directly after `l`, `m` or `r` makes it a qualifier.
+In `P(r, s)` the comma leaves `r` alone, giving `P\left(r, s\right)`.
 
 To write the function call *l(r)*, type `$l ( r )$`. The spaces after `l`
 and `r` keep them separate from the parentheses. FastMath reads both as
@@ -233,7 +273,12 @@ $$
   and `bb [1]` both give `\mathbbm{1}`. The HTML previews use bold digits
   as an approximation. The exported file retains double-struck digits.
 - Write `text "for every x"` to pass several words to `text`. Quotes preserve
-  spaces. A tab inside a formula gives `\quad` and two tabs give `\qquad`.
+  spaces. Outside quotes, four spaces or one tab inside a formula give `\quad`.
+  Eight spaces or two tabs give `\qquad`. FastMath reads the longest gap first
+  and treats any remaining one to three spaces as a group separator.
+- Type `--` for a horizontal bar. LaTeX rotates a vertical bar with
+  `\rotatebox[origin=c]{90}{$|$}`. KaTeX draws a centered horizontal rule.
+  Longer arrows such as `-->` and `<-->` still work.
 - Use `§` to escape one FastMath character. For example, `$a§*b$` gives
   `a*b` while `$a*b$` gives `a\cdot b`. The standalone parser uses `$`
   as its escape. For a literal dollar in TeX, use `\$`.
@@ -296,7 +341,8 @@ their own category. The active theme determines the exact colors.
   a working recipe. The sample uses pdfLaTeX, `amsmath` and `amssymb`.
   FastMath includes the package declarations for its built-in symbols.
   Depending on the formulas it also requests `stmaryrd` or `mathalpha` with
-  Dutchcal or Boondox. Links use `hyperref`. Numeric `bb` uses `bbm` for
+  Dutchcal or Boondox. Horizontal bars use `graphicx` and links use `hyperref`.
+  Numeric `bb` uses `bbm` for
   1 and 2. If a number needs any other digit, FastMath selects the `bboldx`
   font for `\mathbbm` throughout that document, with a warning and a bold
   fallback if the font definition is unavailable. Install the packages in

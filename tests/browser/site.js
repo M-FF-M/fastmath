@@ -43,6 +43,15 @@ async function run() {
   check(preview.querySelectorAll('.katex').length === 4 && !preview.querySelector('.math-error'), 'sized brackets');
   check(mirror.querySelector('.syntax-keyword').textContent === 'Bigg', 'delimiter size color');
   check(mirroredText() === source.value, 'source retains size qualifiers');
+  const live = 'Test $--$ and $P(r, s)$ and   a*h*i   then   dd over ddx';
+  update(live);
+  check(!preview.querySelector('.math-error') && preview.querySelector('.katex-rule'), 'horizontal pipe');
+  check(preview.querySelectorAll('.katex').length === 4 && preview.querySelector('.mfrac'), 'open final formula');
+  check(!preview.querySelector('em') && mirroredText() === live, 'multiplication stays inline math');
+  update(live + '\n');
+  check(preview.querySelectorAll('.katex').length === 3 && !preview.querySelector('.mfrac'), 'physical EOF only');
+  update('Last   bf1');
+  check(preview.querySelector('.mathbf') && mirroredText() === source.value, 'bold final digit');
   update('~~~\n$sqrt x$\n~~~');
   check(!mirror.querySelector('.syntax-operator'), 'code fence');
   update('Text\n$sqrt x$\n\n' + ('A very long line with a $sqrt x$ and words. '.repeat(5) + '\n\n').repeat(12));

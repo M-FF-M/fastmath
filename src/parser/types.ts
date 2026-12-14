@@ -13,7 +13,6 @@ interface Lexeme extends Base {
   wSpaceSkip?: boolean;
   bracket?: number;
   qualifierRef?: SymbolToken;
-  unexpected?: boolean;
 }
 
 export interface SymbolToken extends Lexeme {

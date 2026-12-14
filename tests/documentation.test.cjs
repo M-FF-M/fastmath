@@ -34,18 +34,25 @@ test('each spelling occupies one Markdown row with a working formula example', (
   // bracket, arrow or LaTeX command cannot silently split a table cell.
   const code = cell => {
     assert.match(cell, /^`.+`$/);
-    return cell.slice(1, -1).replaceAll('\\|', '|').replaceAll('⇥', '\t');
+    return cell.slice(1, -1).replaceAll('\\|', '|').replaceAll('⇥', '\t').replaceAll('␠', ' ');
   };
   parser.configure(Table).parse(guide).iterate({
     enter({ name, node }) {
       if (name !== 'TableRow') return;
       const cells = node.getChildren('TableCell').map(child => guide.slice(child.from, child.to));
       assert.ok(cells.length === 4 || cells.length === 5, cells.join(' '));
-      const [symbol, type, input, latex] = cells;
+      const [symbol, type, input, latex, notes] = cells;
       assert.ok(type.trim());
+      if (code(symbol) === '§') {
+        assert.equal(type, 'Escape');
+        assert.ok(code(input).includes('§'));
+        assert.ok(notes.includes('`$`'));
+        assert.ok(!guide.replace(notes, '').includes('`$`'));
+      }
       found.push(code(symbol));
       checkFormula(code(input), code(latex));
     },
   });
-  assert.deepEqual(found.sort(), table.symbols.map(s => s.str).sort());
+  const spellings = table.symbols.map(s => s.str === table.escapeChar ? '§' : s.str);
+  assert.deepEqual(found.sort(), spellings.sort());
 });

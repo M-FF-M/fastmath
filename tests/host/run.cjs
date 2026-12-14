@@ -102,11 +102,32 @@ async function workshopTest(mode) {
   }
 }
 
+async function checkEmphasis() {
+  // Token inspection is available in recent VS Code builds. Use a disposable
+  // file so the grammar is checked independently of semantic color overlays.
+  if ((await vscode.commands.getCommands()).includes('_workbench.captureSyntaxTokens')) {
+    const sample = await open('emphasis.fmmd', [
+      'Prose *italics* and $a*h*i$ with $norm A]_oo = max_[i = 1, ..., m ]$.',
+      'Test   a*h*i   and   norm A]_oo = max_[i = 1, ..., m ]   here.',
+      'Code `Test   a*h*i   here`.',
+    ].join('\n'));
+    const capture = doc => vscode.commands.executeCommand('_workbench.captureSyntaxTokens', doc.uri);
+    const scopes = await capture(sample);
+    assert.deepEqual(scopes.filter(s => s.t.includes('markup.italic')).map(s => s.c), ['*', 'italics', '*']);
+    const math = scopes.filter(s => s.t.includes('meta.math.fastmath')).map(s => s.c);
+    for (const token of ['h', 'oo', 'max']) assert.equal(math.filter(c => c === token).length, 2, token);
+    const explicit = await open('explicit.fmmd', '<!-- fastmath explicit -->\nTest   a*h*i   then $a*h*i$.');
+    const tokens = await capture(explicit);
+    assert.equal(tokens.filter(s => s.t.includes('meta.math.fastmath') && s.c === 'h').length, 1);
+    log('PASS Markdown emphasis outside explicit and triple-space inline math');
+  }
+}
+
 async function interactionTest() {
   const text = '$root 3 [a + (b)]$ and $a over sqrt b$ and $sin x$ and $l||x r||$'
     + ' and $[[x]]$ and $[: 1 & 2 :]$ and $|_x_|$ and ${x}$ and $l<y r>$'
     + ' and $sum i=1 to n of hatx$ and $stackrel a b$ and $x in RR$ and $Bigg(x big)$'
-    + ' and $l|z r|$ and $|~x~|$ and ${: x :}$';
+    + ' and $l|z r|$ and $|~x~|$ and ${: x :}$ and $ddx$ and $max y$ and $bf1$';
   const doc = await open('matching-' + Date.now() + '.fmmd', text);
   const editor = vscode.window.activeTextEditor;
   const at = word => doc.positionAt(text.indexOf(word));
@@ -123,6 +144,9 @@ async function interactionTest() {
   await check('atx', ['x']);
   await check('tackrel', ['a', 'b']);
   await check('Bigg(', ['Bigg(', 'big)']);
+  await check('ddx', ['x']);
+  await check('max y', []);
+  await check('bf1', ['1']);
   const tokens = await vscode.commands.executeCommand('vscode.provideDocumentSemanticTokens', doc.uri);
   const operators = [];
   let column = 0;
@@ -136,11 +160,21 @@ async function interactionTest() {
   await new Promise(resolve => setTimeout(resolve, 1200));
   for (const [left, right] of [['[', ']'], ['(', ')'], ['{', '}'], ['[[', ']]'], ['[:', ':]'],
     ['|_', '_|'], ['l||', 'r||'], ['l<', 'r>'], ['l|z', 'r|$'], ['|~', '~|'], ['{:', ':}']]) {
-    editor.selection = new vscode.Selection(at(left), at(left));
+    // The local selection property changes before the UI processes the
+    // cursor move. Wait for the editor to confirm it before requesting a jump.
+    let ready = false;
+    const moved = vscode.window.onDidChangeTextEditorSelection(event => {
+      if (event.textEditor === editor && event.selections[0].active.isEqual(at(left))) ready = true;
+    });
+    try {
+      editor.selection = new vscode.Selection(at(left), at(left));
+      await waitFor(() => ready, 'cursor on ' + left);
+    } finally { moved.dispose(); }
     await vscode.commands.executeCommand('editor.action.jumpToBracket');
     await waitFor(() => editor.selection.active.isEqual(at(right)), 'jump from ' + left + ' to ' + right);
   }
   log('PASS native bracket jumps, bound arguments, no sin arguments and word operators');
+  await checkEmphasis();
 }
 
 async function installedTest(extensions) {
@@ -163,13 +197,16 @@ async function installedTest(extensions) {
   const diagnostics = () => vscode.languages.getDiagnostics(doc.uri).filter(d => d.source === 'FastMath');
   await waitFor(() => diagnostics().length === 1, 'packaged renderer');
   await vscode.window.activeTextEditor.edit(b => b.replace(doc.lineAt(0).range,
-    'Test $sqrt x+1$ and $bb [1]$ and $Bigg(x Bigg)$ and $big(x)$ and $l §( r §)$'));
+    'Test $sqrt x+1$ and $bb [1]$ and $Bigg(x Bigg)$ and $big(x)$ and $l §( r §)$'
+    + ' and $--$ and $P(r, s)$ and $dd over ddx$ and   a*h*i   then   bf1'));
   await waitFor(() => diagnostics().length === 0, 'corrected formula');
   await doc.save();
   assert.equal(fs.existsSync(tex), false);
   assert.equal(await vscode.commands.executeCommand('fastmath.export'), true);
   const contents = fs.readFileSync(tex, 'utf8');
-  for (const fragment of ['\\sqrt{x+1}', '\\Bigg(x\\Bigg)', '\\left.\\big(x\\right)', 'l(r)'])
+  for (const fragment of ['\\sqrt{x+1}', '\\Bigg(x\\Bigg)', '\\left.\\big(x\\right)', 'l(r)',
+    '\\usepackage{graphicx}', '\\rotatebox[origin=c]{90}{$|$}', 'P\\left(r, s\\right)',
+    '\\frac{\\mathrm{d}}{\\mathrm{d}x}', 'a\\cdot h\\cdot i', '\\mathbf{1}'])
     assert.ok(contents.includes(fragment), fragment);
   const second = await open('compile-' + Date.now() + '.fmmd', '$bb [1]$');
   assert.equal(await vscode.commands.executeCommand('fastmath.exportAndCompile'), true);

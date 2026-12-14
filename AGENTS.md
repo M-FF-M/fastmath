@@ -10,7 +10,8 @@ changes to the user. Keep testing and packaging local unless asked to publish.
 - Read [README.md](README.md) for document syntax, installation and the integration checks.
   The original notes at the end of the file include unimplemented proposals.
 - [src/parser/symbols.ts](src/parser/symbols.ts) defines the token spellings, LaTeX mappings,
-  categories, priorities and flags in `definitions`. Keep token definitions here so other
+  categories, priorities and flags. Append new spellings to `additions` to preserve
+  the token IDs assigned to `definitions` and earlier additions. Keep them here so other
   features such as highlighting can reuse them. The build generates
   [SYMBOLS.md](SYMBOLS.md) from the compiled definitions and parser examples.
   Edit [tools/symbol-notes.cjs](tools/symbol-notes.cjs) for optional usage notes.
@@ -41,7 +42,7 @@ changes to the user. Keep testing and packaging local unless asked to publish.
 
 - Follow the existing two-space indentation and JSDoc conventions in TypeScript and JavaScript.
 - Preserve whitespace inside formulas. For example, `sqrt x+1` gives `\sqrt{x+1}` while
-  `sqrt x + 1` gives `\sqrt{x}+1`. Tabs are spacing tokens.
+  `sqrt x + 1` gives `\sqrt{x}+1`. Tabs and runs of four or eight spaces are spacing tokens.
 - Preserve source positions for highlighting and diagnostics. `startIdx` is inclusive and
   `endIdx` is exclusive, relative to the formula. The parser's `inline` flag controls LaTeX
   grouping and is independent of the document's inline or display math mode.

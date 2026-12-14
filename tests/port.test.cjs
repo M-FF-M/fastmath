@@ -12,7 +12,8 @@ const inputs = [...require('./reference.json').map(({ source }) => source),
 test('all lexical ranges and bracket qualifiers match the original parser', () => {
   for (const source of inputs) {
     const actual = describeTree(source, tokenizeMath(source), symbols);
-    assert.deepEqual(actual, describeTree(source, reference.tokenizeMath(source)), source);
+    const original = describeTree(source, reference.tokenizeMath(source));
+    assert.deepEqual(actual, output.tree(source, 'tokens', original), source);
   }
 });
 
@@ -24,8 +25,10 @@ function definitions(symbols) {
 
 test('symbol definitions, ordering, bracket pairs and reserved words', () => {
   const count = reference.table.symbols.length;
-  assert.deepEqual(definitions(table.symbols.slice(0, count)), definitions(reference.table.symbols));
-  assert.deepEqual(table.symbols.slice(count).map(s => s.str), bracketSizes);
+  const expected = definitions(reference.table.symbols);
+  Object.assign(expected[table.ids.get('sup')], { latex: '\\sup', type: symbols.FUNCTIONS });
+  assert.deepEqual(definitions(table.symbols.slice(0, count)), expected);
+  assert.deepEqual(table.symbols.slice(count, count + bracketSizes.length).map(s => s.str), bracketSizes);
   assert.deepEqual(HEADERS, Array.from(reference.categories));
   assert.equal(TO_OF_GROUP, reference.bounds);
   for (const key of ['leftQ', 'middleQ', 'rightQ', 'dotBracket', 'escapeChar', 'stringDelim']) {
@@ -49,7 +52,8 @@ test('group boundaries, nesting and recovery match the JavaScript parser', () =>
   for (const source of [...inputs, '()', '([x)]', '][:x', 'x)) + y', '({:a & b', '[x r]']) {
     const grouped = groupTokens(tokenizeMath(source));
     const original = reference.groupTokens(source, reference.tokenizeMath(source));
-    assert.deepEqual(describeTree(source, grouped, symbols), describeTree(source, original), source);
+    assert.deepEqual(describeTree(source, grouped, symbols),
+      output.tree(source, 'grouped', describeTree(source, original)), source);
   }
 });
 
@@ -77,7 +81,8 @@ test('ordinary arguments, missing slots and script order preserve both trees', (
     assert.deepEqual(describeTree(source, grouped, symbols), before, source);
     const expected = reference.groupTokens(source, reference.tokenizeMath(source));
     reference.applyArguments(source, expected);
-    assert.deepEqual(describeTree(source, actual, symbols), describeTree(source, expected), source);
+    assert.deepEqual(describeTree(source, actual, symbols),
+      output.tree(source, 'bound', describeTree(source, expected)), source);
   }
 });
 
