@@ -3,19 +3,27 @@ import type { KatexOptions } from 'katex';
 import type { Formula } from '../document/source';
 import { dottedUnions } from '../document/commands';
 
-/** Adapt commands for the HTML renderer only. KaTeX accepts the fixed-size
- * double brackets but rejects them as operands of \left and \right. */
+/** Adapt commands for the HTML renderer only. KaTeX accepts double
+ * brackets at their natural size but rejects delimiter sizing commands. */
 export function previewLatex(latex: string): string {
+  // Keep the automatic pair balanced even when only one side uses a
+  // double bracket. Put its ordinary glyph inside an invisible delimiter.
   return latex.replace(/\\midd(?![A-Za-z])/g, '\\middle')
-    .replace(/\\left\\llbracket(?![A-Za-z])/g, '\\llbracket')
-    .replace(/\\right\\rrbracket(?![A-Za-z])/g, '\\rrbracket');
+    .replace(/\\left(\\(?:ll|rr)bracket)(?![A-Za-z])/g, '\\left.$1')
+    .replace(/\\right(\\(?:ll|rr)bracket)(?![A-Za-z])/g, '$1\\right.')
+    .replace(/\\[bB]igg?(\\(?:ll|rr)bracket)(?![A-Za-z])/g, '$1');
 }
 
 export function mathOptions(displayMode: boolean): KatexOptions {
   return {
     displayMode, throwOnError: true, trust: false, strict: 'error',
     maxExpand: 1000, maxSize: 20, output: 'htmlAndMathml',
-    macros: { '\\cupdot': dottedUnions.cupdot, '\\bigcupdot': dottedUnions.bigcupdot },
+    macros: {
+      '\\cupdot': dottedUnions.cupdot, '\\bigcupdot': dottedUnions.bigcupdot,
+      // KaTeX's \mathbb digits look like ordinary numbers in HTML. Use a
+      // visible bold approximation here only. TeX retains \mathbbm.
+      '\\mathbbm': '\\mathbf',
+    },
   };
 }
 

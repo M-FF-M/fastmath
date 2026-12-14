@@ -10,6 +10,21 @@ const aliases: Record<string, string> = {
   Kappa: 'K', Mu: 'M', Nu: 'N', Omicron: 'O', Rho: 'P', Tau: 'T', Chi: 'X', omicron: 'o',
 };
 
+/** Invisible groups can still leave nested TeX braces in \mathbbm{1{3}5}.
+ * Stop at the closing brace so digits elsewhere don't change the font. */
+function needsMoreDigits(latex: string): boolean {
+  for (const match of latex.matchAll(/\\mathbbm\s*\{/g)) {
+    let depth = 1;
+    for (let i = match.index! + match[0].length; i < latex.length && depth; i++) {
+      const ch = latex[i];
+      if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+      else if (/[03-9]/.test(ch)) return true;
+    }
+  }
+  return false;
+}
+
 export function preamble(doc: FastMathDocument, links: boolean, diagnostics: Issue[]): string[] {
   const commands = new Set<string>();
   for (const formula of doc.formulas) {
@@ -22,8 +37,20 @@ export function preamble(doc: FastMathDocument, links: boolean, diagnostics: Iss
 
   const packages = ['amsmath', 'amssymb'];
   if (commands.has('llbracket') || commands.has('rrbracket')) packages.push('stmaryrd');
-  if (commands.has('mathbbm')) packages.push('bbm');
+  // The original bbm font only contains 1 and 2. Select a complete digit
+  // alphabet only when needed. Loading bboldx.sty would also change \mathbb
+  // for ordinary sets, so bind just \mathbbm to its font definition.
+  const allDigits = commands.has('mathbbm') && doc.formulas.some(f => needsMoreDigits(f.latex));
+  if (commands.has('mathbbm') && !allDigits) packages.push('bbm');
   const lines = packages.map(name => `\\usepackage{${name}}`);
+  if (allDigits) lines.push(
+    '\\IfFileExists{Ubboldx.fd}{%',
+    '  \\DeclareMathAlphabet{\\mathbbm}{U}{bboldx}{m}{n}%',
+    '}{%',
+    '  \\PackageWarningNoLine{FastMath}{Install bboldx for double-struck digits. Using bold instead}%',
+    '  \\let\\mathbbm\\mathbf',
+    '}',
+  );
   if (packages.includes('stmaryrd')) lines.push('\\SetSymbolFont{stmry}{bold}{U}{stmry}{m}{n}');
   // The default calligraphic fonts and mathrsfs lack lowercase letters.
   const alphabets = [];

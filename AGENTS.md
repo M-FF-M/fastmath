@@ -18,11 +18,13 @@ changes to the user. Keep testing and packaging local unless asked to publish.
   `tokenizeMath`, `groupTokens`, `applyArguments` and `generateLatex` in order. It returns a
   LaTeX fragment. `parseFormula` also exposes each intermediate tree.
 - [src/document/](src/document/) owns Markdown parsing, delimiter precedence, original
-  source positions, formula diagnostics and the shared content representation.
+  source positions, formula diagnostics, shared syntax colors and matching.
+  Derive argument highlights from the bound tree. A name such as `sin` has no argument.
 - [src/preview/](src/preview/) and [src/export/](src/export/) render the document as
   local KaTeX and as standalone TeX. Keep compatibility mappings out of the parser.
 - [src/extension/](src/extension/) contains the VS Code adapters. [package.json](package.json)
-  declares the language, command guards and generated grammar. [src/web/](src/web/)
+  declares the language, command guards and generated grammar. Keep native bracket
+  pairs in [language-configuration.json](language-configuration.json). [src/web/](src/web/)
   is the standalone browser editor.
 - [tools/bundle.cjs](tools/bundle.cjs) builds the extension and static files. Edit
   `src/web/index.html` and the other sources, then rebuild. Root `index.html`
@@ -66,6 +68,10 @@ This type-checks, builds and runs Node tests. After building, `node --test tests
 checks the production parser against fixed data without loading the old parser.
 [tests/parity.test.cjs](tests/parity.test.cjs) also compares typing prefixes and seeded
 combinations against the frozen JavaScript in `tests/legacy/`.
+Keep the original fixtures intact. [tests/expected-output.cjs](tests/expected-output.cjs)
+lists deliberate changes to fixed cases and typing prefixes. Review new behavior
+in [tests/grouping.test.cjs](tests/grouping.test.cjs). The seeded test also checks
+the exact set of differences by digest. Set `FASTMATH_SHOW_CHANGES=1` to inspect them.
 Set `FASTMATH_STRESS=1` in the test environment to run the larger 50,000-formula
 seed and 20,000 partially typed documents instead of the usual 5,000 and 1,000.
 [tests/reference-parser.cjs](tests/reference-parser.cjs) loads both scripts into

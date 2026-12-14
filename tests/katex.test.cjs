@@ -21,6 +21,23 @@ test('KaTeX coverage of the original 280 symbol examples is reviewed on upgrade'
 
 const { previewLatex, mathOptions } = require('../dist/preview/math.js');
 
+test('numeric bb has a visible HTML approximation and keeps the bbm package in TeX', () => {
+  const { parseDocument } = require('../dist/document/document');
+  const { exportDocument } = require('../dist/export/tex');
+  const doc = parseDocument('$bb1$ and $bb [12 34]$ and $bb R$');
+  const html = doc.formulas.map(f => katex.renderToString(previewLatex(f.latex), mathOptions(false)));
+  assert.match(html[0], /mathbf">1</);
+  assert.match(html[1], /mathbf">1234</);
+  assert.match(html[2], /mathbb">R</);
+  const { tex } = exportDocument(doc);
+  assert.match(tex, /\\DeclareMathAlphabet\{\\mathbbm\}\{U\}\{bboldx\}/);
+  assert.match(tex, /\\mathbbm\{1\}/);
+  assert.match(tex, /\\mathbbm\{12 34\}/);
+  assert.doesNotMatch(tex.split('\\begin{document}')[1], /\\mathbf/);
+  assert.match(exportDocument(parseDocument('$bb [1 2]$')).tex, /\\usepackage\{bbm\}/);
+  assert.doesNotMatch(exportDocument(parseDocument('$bb R$')).tex, /\\usepackage\{bbm\}/);
+});
+
 test('HTML adapters preserve emitted TeX and limit untrusted commands', () => {
   const rejected = [];
   for (const [symbol, , latex] of cases) {

@@ -4,7 +4,7 @@
 source and see the result beside it immediately. Export a complete LaTeX document
 only on request. Reuse the same parser and preview in the static browser editor.
 
-**Status** — All 47 chunks are complete. This session took **55 min 57 s**
+**Status** — All 47 original chunks are complete. The A3–F3 session took **55 min 57 s**
 through final verification, within the 90-minute limit. A3 through F3 took
 **47 min 17 s** and the cross-checks and fixes after F3 took **8 min 40 s**.
 
@@ -20,27 +20,145 @@ through final verification, within the 90-minute limit. A3 through F3 took
 The total for the 47 chunks is **52 min 33 s**, including 5 min 16 s for A1
 and A2 in the previous session. The remaining estimate is **0 min**.
 
+## FastMath 0.2.1 delimiter sizes
+
+**Current download** — [FastMath 0.2.1](downloads/fastmath.vsix). The 0.2.0
+and 0.2.1 work took **40 min 15 s** together through package verification
+and cleanup on 2026-12-14. This is separate from the original A–F timings.
+
+The [README examples](README.md#keeping-the-letters-l-and-r) explain how
+`l ( r )` preserves both letters with automatic parentheses, `§(` gives
+a single plain parenthesis, and `l §( r §)` exports literally as `l(r)`.
+
+- Added `big`, `Big`, `bigg` and `Bigg` to [symbols.ts](src/parser/symbols.ts).
+  They follow the original 280 token IDs. [SYMBOLS.md](SYMBOLS.md) now lists
+  284 spellings. A prefix requires a complete attached delimiter. Longer
+  words, spaces, relations, arrows and matrix openers retain their meanings.
+- Size belongs to one delimiter. `big(` works by itself. `big(x big)` emits
+  `\big(x\big)` and groups the contents for argument binding. Bare parentheses
+  remain automatic. In `big(x)` the closing `\right)` needs an invisible
+  partner, so the full output is `\left.\big(x\right)`. Escaping that closer
+  gives `big(x§)` → `\big(x)`. Single and double bars with a size stay neutral.
+- Both editors color the prefix. VS Code highlights the full paired
+  delimiters. KaTeX displays double square brackets at their natural size,
+  retaining invisible partners for mixed automatic and fixed delimiters.
+  The export keeps the size commands. [Delimiter tests](tests/delimiters.test.cjs)
+  cover the four sizes, escaped brackets, mixed pairs, argument ranges and
+  compatibility with neighboring syntax.
+- Node 22.16.0 passed 127 checks. The Node 18.18.2 stress run passed all 127
+  with 50,000 generated formulas and 20,000 partially typed documents. Light+
+  and Dark+ gave all visible symbols a distinct foreground from prose. Edge
+  verified the updated local pages and project subpath at the three widths.
+  pdfLaTeX compiled 331 formulas without font warnings or missing characters.
+  A separate simulation of a missing `bboldx` definition produced a warning
+  and a complete PDF with bold digits.
+- Delayed navigation checks caught a semantic color splitting the first
+  letter from `l||` and `l<`. Keep native multi-character delimiters together
+  in both the grammar and semantic highlighting. The VS Code host verifies
+  all 11 native pairs after semantic colors have loaded.
+- Verified a clean VSIX installation and upgrades from both 0.1.0 and
+  0.2.0 to 0.2.1 without uninstalling. Each disposable profile exercised
+  the installed grammar, arguments, preview, export and missing Workshop.
+  Compared all 70 packaged content files with the build and the tracked web
+  assets with `dist/web/`. No publishing or user-profile changes were made.
+
+## FastMath 0.2.0 follow-up
+
+The changes below supersede the matching parts of the original A–F implementation
+record. The parser, browser editor and VS Code extension share the same formula
+tree and source offsets. No new npm dependencies were added.
+
+### Grouping decisions
+
+| Input | Current LaTeX | Decision |
+| --- | --- | --- |
+| `a over sqrt b` | `\frac{a}{\sqrt{b}}` | Complete a bare prefix command before handing it to the caller. |
+| `sqrt sqrt x` | `\sqrt{\sqrt{x}}` | The inner root takes x. |
+| `a over root 3 sqrt b+c` | `\frac{a}{\sqrt[3]{\sqrt{b+c}}}` | Complete both slots in order. Spaces still determine the extent of the last run. |
+| `sqrt sin x` | `\sqrt{\sin}x` | Named functions print a name and consume nothing. Use `sqrt [sin x]` for both. |
+| `[x+y]^2` | `x+y^{2}` | Preserve existing invisible grouping. Write `(x+y)^2` to print parentheses. |
+| `x^2_i` and `x_i^2` | `x_{i}^{2}` | Both scripts share a base. A repeated slot starts a new pair on the result. |
+| `sum a to b to c of d` | `\sum_{a}^{b to c}d` | The first `to` separates the bounds. Keep later occurrences in the upper bound. |
+| `sum a + sum of c` | `\sum a+\sum c` | The inner sum claims `of`. Neither operator has a bound to consume. |
+| `l\|\|x r\|\|` | `\left\lVert x\right\rVert` | Choose one delimiter per side. Unqualified and middle double bars use `\Vert`. |
+| `bb [1]` | `\mathbbm{1}` | Look through invisible groups. Keep `\mathbb` for mixed content and visible parentheses. |
+
+[Argument binding](src/parser/arguments.ts) uses one cursor per list. Recursion
+for an unfilled prefix takes arguments from that list. Brackets and whitespace
+runs keep their own boundaries. For instance, `sqrt [sqrt] x` still diagnoses the
+missing inner argument. [Emission](src/parser/latex.ts) keeps source order in the
+tree for editing and emits paired scripts in subscript-first order.
+
+### Editing and output
+
+- [Language configuration](language-configuration.json) supplies native bracket
+  navigation and colors for visible, invisible and multi-character pairs. The
+  grammar keeps delimiters such as `[:` together. The document highlight provider
+  also looks up actual bracket partners, including mixed endpoints like `l[0,1 r)`.
+- [Argument highlights](src/document/matching.ts) use the bound tree, including
+  nested prefixes, both infix arguments, attached letters, bounds, quotes and
+  escapes. Omit missing slots, synthetic delimiters and Markdown line prefixes.
+  `sin` and `cos` receive syntax colors only. VS Code's occurrence highlight
+  settings control automatic highlighting.
+- [Syntax categories](src/document/highlighting.ts) feed semantic tokens, the
+  generated TextMate grammar and the browser. Operators, relations, arrows and
+  large operators use the same colored scope as `over`. Constants and symbols
+  have a separate category. Themes determine the final colors.
+- [Browser highlighting](src/web/syntax.ts) colors the existing line-number
+  mirror with text nodes and spans. The native textarea handles selection,
+  caret, keyboard input and accessibility. Forced colors use the plain textarea.
+  Rebuilt the tracked `site/` bundle. The [README](README.md#aligned-display-formulas-and-matrices)
+  shows how to align equations at `&` with `//` row breaks. Rebuilt [SYMBOLS.md](SYMBOLS.md).
+- Preview, **Export to .tex** and **Export & Compile** have three direct title
+  actions. Removed the picker, stored mode and context key. Both exports retain
+  source, overwrite and trust checks. Only the compile action requests a build.
+- Both KaTeX previews locally alias `\mathbbm` to `\mathbf` because KaTeX's
+  `\mathbb` digits look ordinary. Exported formulas retain `\mathbbm`. Testing
+  all ten digits revealed missing glyphs for 0 and 3–9 in `bbm`. Documents
+  using only 1 and 2 still load `bbm`. For the other digits the
+  [preamble](src/export/preamble.ts) binds `\mathbbm` to the `bboldx` font,
+  preserving the regular `\mathbb` alphabet. If the font definition is missing,
+  TeX warns and prints bold digits. Raw TeX may need additional packages.
+
+### Verification
+
+- The original fixtures and legacy scripts remain unchanged. Eight fixed typing
+  prefixes have explicit [expected output changes](tests/expected-output.cjs).
+  The seeded tests compare every token and group, restrict changed cases to
+  the reviewed features and check the exact differences by count and digest.
+  Use `FASTMATH_SHOW_CHANGES=1` to inspect differences before updating expectations.
+- All 123 Node tests passed with `FASTMATH_STRESS=1`, including 50,000 generated
+  formulas and 20,000 partially typed documents. The latter also check selection
+  ranges. [Highlight tests](tests/highlighting.test.cjs) cover all 280 spellings
+  and every one of the 38 argument-taking patterns. The installed Light+ and
+  Dark+ themes gave every visible spelling a non-default fallback color.
+- VS Code 1.150.0 verified bracket jumps, consumed arguments, semantic operators,
+  unsaved changes, diagnostics and the command guards. The 100-edit benchmark
+  on the original machine measured 41–76 ms at p95 across three runs. The
+  last run, alongside browser tests, measured 46 ms median and 333 ms maximum.
+- LaTeX Workshop 10.20.1 built the requested file with another root open,
+  honored its own automatic build settings and left the export intact with
+  a missing engine. pdfLaTeX compiled the sample, grouping examples and
+  vocabulary document (313 formulas) with no missing glyphs or font warnings.
+- Edge passed the narrow preview, three local file URLs and the project
+  subpath at 1366×800, 390×844 and 320×640. Checks include exact source text,
+  reclassification after fence edits, scrolling and wrapping, safe literal HTML,
+  KaTeX, error recovery and download fidelity.
+- Tested a fresh 0.2.0 install and an in-place update from 0.1.0 using
+  `npm run test:host -- --vsix --upgrade-from path/to/previous.vsix`.
+  Both ran in separate disposable VS Code profiles without Workshop.
+
 ## Parser behavior for review
 
-The TypeScript and original JavaScript parsers give identical results for
-the examples below. These are review findings. The syntax is unchanged.
-The first three rows deserve particular attention because they can change the
-meaning or lose input without a parser warning.
+The following legacy conventions remain unchanged after the 0.2.0 review.
 
 | Input | Current LaTeX | Review point |
 | --- | --- | --- |
-| `[x+y]^2` | `x+y^{2}` | Only the last term is squared. The same issue affects subscripts. Use `(x+y)^2`. |
-| `sum a to b to c of d` | `\sum_{a}^{c}d` | The middle bound disappears. A repeated marker could warrant a diagnostic. |
 | `l[xr]` | `\left[xr}` | The word `xr` consumes the closing qualifier. The ordinary group closer leaves mismatched TeX. Use `l[x r]`. |
-| `l\|\|x r\|\|` | `\left\lVert\rVert x\right\lVert\rVert` | Both delimiters are emitted at each end. Use `norm x`. |
 | `sum i=1 "to" n "of" x` | `\sum_{i=1}^{n}x` | Quoted markers still bind limits. |
 | `sum i=1 to n i^2` | `\sum_{i=1}^{n i^{2}}` | Without `of`, the summand becomes part of the upper bound. |
-| `a over sqrt b` | `\frac{a}{\sqrt{}}b` | The denominator gets only the keyword. Use `a over [sqrt b]`. |
-| `sqrt sqrt x` | `\sqrt{\sqrt{}}x` | The inner root has an empty argument. Use `sqrt [sqrt x]`. |
 | `x^ 2+1` | `x^{}2+1` | A space on one side of the operator leaves its exponent empty. Use `x^2+1` or `x^[2+1]`. |
-| `x^2_i` | `{x^{2}}_{i}` | Reversing the usual `x_i^2` order attaches the index to the entire power. |
 | `hatx^2` | `\hat{x}^{2}` | An attached letter completes the accent. With a space, `hat x^2` yields `\hat{x^{2}}`. |
-| `bb [1]` | `\mathbb{1}` | The digit test sees brackets. Plain `bb1` gives `\mathbbm{1}`, which needs the `bbm` package. |
 | `\frac{a}{b}` | `\frac\left\{a\right\}\left\{b\right\}` | Direct commands pass through, but their braces are parsed. Use `\frac[a][b]`. |
 
 Two other conventions are intentional in the original syntax. Tabs produce
@@ -48,7 +166,7 @@ spacing commands, so a tab immediately after `sqrt` can become its argument.
 The pairs `epsilon` and `varepsilon`, and `phi` and `varphi`, exchange the
 corresponding TeX command names.
 
-## Progress on 2026-12-14
+## Original implementation on 2026-12-14
 
 - A3 and A4 cover all 280 spellings in both output modes, with 56 detailed
   fixtures. A clean install, strict type check, build and Node tests passed.
@@ -56,8 +174,8 @@ corresponding TeX command names.
   [tests/legacy](tests/legacy) for differential testing only. Both implementations
   agreed on every recorded input, its typing prefixes and 5,000 cases from seed
   `0xf45a71`. A failing nested-bound case (`sqrt sum i to n of k`) was fixed
-  before switching. Keep the existing double-delimiter output for `l||x r||`
-  for compatibility until a separate syntax review.
+  before switching. The duplicate delimiters were preserved for comparison
+  until the 0.2.0 review.
 - C1 selected `@lezer/markdown` 1.8.3. The nested list, fenced code and inline
   extension trial retained offsets, including math inside a link label. Its
   table rule split `$x |-> y$` across cells and missing references were parsed
@@ -80,7 +198,7 @@ corresponding TeX command names.
   uses `\middle` for `\midd`, fixed-size double brackets and the same dotted
   unions as the TeX preamble, giving **279 of 280** after the final review.
   The remaining `lims` example needs a preceding operator. Numeric `\mathbbm`
-  also requires TeX. Both get a local warning. Parser output stays unchanged.
+  originally produced a preview warning, addressed in 0.2.0.
 - D9 measured 52 ms at the 95th percentile from update to paint acknowledgement.
   With diagnostics enabled, a second run timed the entire edit request through
   the webview's second animation frame. On an i7-1260P, 100 edits after five
@@ -141,7 +259,7 @@ dependency tree.
 | Math | Support both dollar delimiters and whitespace shortcuts. Give ambiguous documents an explicit-only mode. |
 | Parser | Port to strict TypeScript in small steps. Require compatibility with the original JavaScript before switching over. |
 | Preview | Render formulas locally with KaTeX. Update the open preview from unsaved edits. |
-| Export | Default to **Export to .tex**. An adjacent arrow selects **Export & Compile** for subsequent clicks. |
+| Export | Provide **Export to .tex** and **Export & Compile** as separate buttons beside Preview. |
 
 ### Why `.fmmd`
 
@@ -221,8 +339,8 @@ and export. Storing this choice in the source keeps all three consumers consiste
 
 Check the [parser](src/parser/parser.ts) and [symbol table](src/parser/symbols.ts)
 against the [frozen JavaScript](tests/legacy/). The [README](README.md) contains tentative ideas.
-Keep the standalone `parseMath` behavior, including its existing `$` escape, both
-spacing modes and automatic recovery from incomplete input.
+Keep the standalone `parseMath` behavior outside the reviewed 0.2.0 changes,
+including its `$` escape, both spacing modes and recovery from incomplete input.
 
 Use **`§` as the one-character escape in document formulas**. It is absent from
 the current token table and leaves backslashes available for direct TeX commands.
@@ -259,7 +377,7 @@ with no separate npm packages or services required.
 | Area | Responsibility |
 | --- | --- |
 | `src/parser/` | Pure formula tokenizer, grouping, argument binding and LaTeX generation. Expose `parseMath` and `parseFormula` with tokens and intermediate trees. The document layer adds diagnostics. |
-| `src/document/` | Parse Markdown and math boundaries once per source version. Keep authored text, source ranges and inline or display mode for each formula. |
+| `src/document/` | Parse Markdown and math boundaries once per source version. Retain the bound formula tree, authored ranges and syntax categories for matching and highlighting. |
 | `src/preview/` | Turn document nodes into HTML elements and render math. Share this code and its styles between the webview and browser. |
 | `src/export/` | Convert the same document tree into a complete LaTeX string on request. Keep output-specific macros and package choices here. |
 | `src/extension/` | Own the VS Code commands, preview panel, document cache, highlighting, file writes and optional Workshop integration. |
@@ -309,20 +427,20 @@ with `trust: false`, bounded expansion and size, and isolated macros per formula
 **Highlighting.** Use a [TextMate grammar](https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide)
 scoped to FastMath with Markdown scopes for prose and a fallback for explicit math.
 Add [semantic tokens](https://code.visualstudio.com/api/language-extensions/semantic-highlight-guide)
-from the same source ranges as the preview. Map `sum` and `sqrt` to functions,
-`to` and `of` to keywords in bounds, `over` and `>=` to operators, and distinguish
-variables, numbers, strings and escapes. Use theme styles and keep heuristic
-whitespace matching out of the fallback grammar.
+from the same source ranges as the preview. Map `sum`, `sqrt`, `over` and `>=`
+to operators and `to` and `of` to keywords in bounds. Distinguish functions,
+named symbols, variables, numbers, strings and escapes. Use theme styles and
+keep heuristic whitespace matching out of the fallback grammar. Only highlight
+arguments that appear in the bound tree.
 
 ### Export button and optional compilation
 
-1. Show an **Export to .tex** action and a neighboring chevron in the
+1. Show Preview, **Export to .tex** and **Export & Compile** in the
    [editor title](https://code.visualstudio.com/api/references/contribution-points#contributesmenus).
-   Use two adjacent actions to approximate a split button. The chevron opens a
-   [Quick Pick](https://code.visualstudio.com/api/references/vscode-api#window.showQuickPick)
-   with **Export to .tex** and **Export & Compile**. Selecting a mode changes the
-   primary icon and tooltip for this editor session only. It never writes or builds.
-   Reset to export-only on reopening. Only the primary click performs the action.
+   The actions use consecutive positions `navigation@2.41` through `navigation@2.43`.
+   Other extensions can contribute to the same group, and VS Code can move
+   actions into the overflow menu in narrow editors. Select the requested action
+   directly. There is no persistent compilation mode.
 2. Check both the file suffix and language ID in the UI and command handlers.
    Convert a snapshot of unsaved text to a standalone sibling file, e.g.
    `notes.fmmd` → `notes.tex`. Confirm replacement of unrelated or externally
@@ -436,7 +554,7 @@ The pure exporter can start after C9. Its VS Code controls also need D1.
 | E2 ✓ | 6 | 29 s | Translate headings, emphasis, links, lists, quotes, rules and breaks. | A nested sample preserves hierarchy and handles TeX-sensitive characters in text and URLs. |
 | E3 ✓ | 6 | 22 s | Translate code spans, fenced blocks, tables and image alternatives. | Literal code stays literal. Table separators and math alignment coexist in one exported document. |
 | E4 ✓ | 7 | 1 min 49 s | Check packages and define export equivalents for special commands. | Test `\midd`, number sets, double brackets, matrices and Unicode prose. Report unsupported output with source locations. |
-| E5 ✓ | 6 | 47 s | Implement the primary action, mode picker and per-editor state. | Picking or cancelling a mode has zero side effects on disk. A newly opened editor defaults to export-only. |
+| E5 ✓ | 6 | 47 s | Implement the original primary action and mode picker. | Selection alone wrote nothing. Superseded by the two direct export buttons in 0.2.0. |
 | E6 ✓ | 7 | 3 min 36 s | Write the current snapshot with overwrite checks and cancellation. | Test fresh, modified, dirty, read-only and alternate targets. No failed write proceeds to a build. |
 | E7 ✓ | 6 | 33 s | Add the optional Workshop adapter and trust checks. | A test double observes one command for an explicit successful build request and zero for other actions, missing Workshop or lost focus. |
 | E8 ✓ | 10 | 2 min 12 s | Verify target selection and auto-build behavior in a real extension host. | Try two TeX roots, auto-build on and off, and a missing toolchain. Record actual results and use manual fallback if targeting is uncertain. |
@@ -453,13 +571,13 @@ The pure exporter can start after C9. Its VS Code controls also need D1.
 
 ## Release checks
 
-The final review tightened the Workshop save warning, tested actions after
+The original release review tightened the Workshop save warning, tested actions after
 focus changes, corrected handling of escaped dollars in whitespace math,
 blank quoted lines, one-column tables and unresolved reference labels,
 and checked both legacy script hashes against Git. Both hashes matched.
 The rebuilt VSIX passed the isolated installation test.
 
-The 113 Node tests passed on 18.18.2 and
+The original 113 Node tests passed on 18.18.2 and
 22.16.0. With `FASTMATH_STRESS=1`, 50,000 formulas from seed `0xeca3d9`
 also matched every reference stage. Another 20,000 partially typed documents
 from seed `3675201` produced valid ranges and exportable strings. These
@@ -468,12 +586,12 @@ partial expression will compile in TeX.
 
 Repeat these checks before distributing a new build.
 
-- **Parser parity** — All captured JavaScript syntax, grouping and output tests pass.
-  New document syntax remains outside the standalone formula API.
+- **Parser compatibility** — Check frozen JavaScript results and the reviewed
+  exceptions for 0.2.0. New document syntax remains outside the standalone formula API.
 - **Editing** — Check the same mixed document in preview, highlighting and export.
   Meet the latency target, recover from partial formulas and leave unrelated files alone.
 - **Explicit actions** — Verify no FastMath export or build on typing, saving, opening,
-  switching modes or previewing. Verify export works independently of Workshop.
+  switching editors or previewing. Verify export works independently of Workshop.
 - **Distribution** — Install the local extension package and test the static site
   separately. Record missing external checks as pending. Leave Git history and
   publishing to the repository owner.

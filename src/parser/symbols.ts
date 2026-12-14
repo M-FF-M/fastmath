@@ -21,6 +21,8 @@ export const DEFAULT2_B = (1 << 9); // this should be treated like a bracket pre
   // but not actually preceded by \left or \right
 export const ESC_CHAR = (1 << 10); // escape character
 export const STRING_DELIM = (1 << 11); // string delimiter
+export const FIXED_SIZE = (1 << 12); // size just the adjacent delimiter
+export const bracketSizes: readonly string[] = ['big', 'Big', 'bigg', 'Bigg'];
 
 export const TO_OF_TO_STR = 'to'; // string for the "to"-part of a to-of-group (could be changed)
 export const TO_OF_OF_STR = 'of'; // string for the "of"-part of a to-of-group (could be changed)
@@ -65,6 +67,9 @@ const definitions: Definition[] = [
   ['l', '\\left', 1, BRACKETS, OPENING_B | BRACKET_QUALIFIER],
   ['r', '\\right', 1, BRACKETS, CLOSING_B | BRACKET_QUALIFIER],
   ['m', '\\midd', 2, BRACKETS, BRACKET_QUALIFIER],
+  ...bracketSizes.map<Definition>(name => [
+    name, '\\' + name, 2, BRACKETS, BRACKET_QUALIFIER | FIXED_SIZE,
+  ]),
   ['.', '.', 2, BRACKETS, OPENING_B | CLOSING_B],
   ['[[', '\\llbracket', 3, BRACKETS, OPENING_B | DEFAULT_B],
   [']]', '\\rrbracket', 3, BRACKETS, CLOSING_B | DEFAULT_B],
@@ -323,7 +328,13 @@ function prepareSymbols(entries: Definition[]) {
     return words[0];
   });
   const ids = new Map<string, number>();
-  keys.slice().sort().forEach((key, index) => {
+  // Keep the original token IDs stable. New size qualifiers follow the
+  // original alphabet in increasing size order.
+  const ordered = keys.slice().sort((a, b) => {
+    const rank = bracketSizes.indexOf(a) - bracketSizes.indexOf(b);
+    return rank || (a < b ? -1 : a > b ? 1 : 0);
+  });
+  ordered.forEach((key, index) => {
     if (!key || ids.has(key) || key === TO_OF_TO_STR || key === TO_OF_OF_STR)
       throw new Error(`Invalid, duplicate or reserved symbol: ${key}`);
     ids.set(key, index);

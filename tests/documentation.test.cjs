@@ -47,5 +47,5 @@ test('each spelling occupies one Markdown row with a working formula example', (
       checkFormula(code(input), code(latex));
     },
   });
-  assert.deepEqual(found.sort(), table.symbols.map(s => s.str));
+  assert.deepEqual(found.sort(), table.symbols.map(s => s.str).sort());
 });

@@ -17,7 +17,6 @@ export function bindBounds(source: string, input: Expression[]): Expression[] {
   const groups = input.slice();
   let of = -1;
   let to = -1;
-  let lastTo = -1;
 
   function bound(start: number, end: number) {
     return start < end ? collapse(groups.slice(start, end)) : undefined;
@@ -29,10 +28,11 @@ export function bindBounds(source: string, input: Expression[]): Expression[] {
       const word = source.slice(node.startIdx, node.endIdx);
       if (word === TO_OF_OF_STR) {
         of = i;
-        to = lastTo = -1;
+        to = -1;
       } else if (word === TO_OF_TO_STR) {
+        // Scanning backwards leaves the first "to" as the separator.
+        // Further markers remain literal words in the upper bound.
         to = i;
-        if (lastTo < 0) lastTo = i;
       }
     }
     // When a bound operator is itself the argument of a prefix command,
@@ -40,14 +40,11 @@ export function bindBounds(source: string, input: Expression[]): Expression[] {
     if (node.type !== 'token' || node.arguments || !takesBounds(node)) continue;
 
     const lower = bound(i + 1, to >= 0 ? to : of);
-    // For repeated "to" while editing, keep the first lower and last upper
-    // when an "of" is present, just as the original stack parser did.
-    const upper = to < 0 ? undefined : of < 0
-      ? bound(to + 1, groups.length) : bound(lastTo + 1, of);
+    const upper = to < 0 ? undefined : bound(to + 1, of < 0 ? groups.length : of);
     groups[i] = { ...node, arguments: [lower, upper] };
     if (of >= 0) groups.splice(i + 1, of - i);
     else if (to >= 0) groups.length = i + 1;
-    of = to = lastTo = -1;
+    of = to = -1;
   }
   return groups;
 }
@@ -67,8 +64,38 @@ export function applyArguments(source: string, root: Expression): Expression {
   const input = root.type === 'groupList' ? root.groups : [root];
   const pending = bindBounds(source, input);
   const output: Expression[] = [];
-  for (let i = 0; i < pending.length; i++) {
-    const node = pending[i];
+  let cursor = 0;
+
+  // One argument is one existing group. A bare prefix command still needs
+  // its own arguments, so read them from this same list before returning.
+  // "a over root 3 x+1" takes root, 3 and the entire x+1 run. A bracket or
+  // a pre-grouped run has its own cursor and never borrows past its end.
+  function readArgument(at: number): Expression {
+    const next = pending[cursor++];
+    if (!next) return emptyGroup(at);
+    if (next.type === 'token' && !next.arguments) {
+      const { symbol, str } = table.symbols[next.tokenID];
+      if (Array.isArray(symbol) && symbol[0] === str && !takesBounds(next)) {
+        return bindOrdinary(next, symbol);
+      }
+    }
+    return applyArguments(source, next);
+  }
+
+  function bindOrdinary(node: SymbolToken, pattern: (string | number)[]): SymbolToken {
+    const keyword = pattern.indexOf(table.symbols[node.tokenID].str);
+    const args: Expression[] = [];
+    for (let j = 0; j < keyword; j++) {
+      args.unshift(output.pop() ?? emptyGroup(node.endIdx));
+    }
+    for (let j = keyword + 1; j < pattern.length; j++) {
+      args.push(readArgument(node.endIdx));
+    }
+    return { ...node, arguments: args };
+  }
+
+  while (cursor < pending.length) {
+    const node = pending[cursor++];
     if (node.type !== 'token') {
       output.push(applyArguments(source, node));
       continue;
@@ -85,16 +112,7 @@ export function applyArguments(source: string, root: Expression): Expression {
       continue;
     }
 
-    const keyword = pattern.indexOf(table.symbols[node.tokenID].str);
-    const args: Expression[] = [];
-    for (let j = 0; j < keyword; j++) {
-      args.unshift(output.pop() ?? emptyGroup(node.endIdx));
-    }
-    for (let j = keyword + 1; j < pattern.length; j++) {
-      const next = pending[++i];
-      args.push(next ? applyArguments(source, next) : emptyGroup(node.endIdx));
-    }
-    output.push({ ...node, arguments: args });
+    output.push(bindOrdinary(node, pattern));
   }
   if (root.type !== 'groupList') return output[0];
   return { ...root, groups: output, inline: output.every(group => group.inline) };

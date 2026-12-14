@@ -65,7 +65,8 @@ For instance, type `$a over b$` to write a fraction in a paragraph.
 Spellings are case-sensitive. FastMath looks for the longest matching token,
 so `*`, `**` and `***` have three different meanings. A keyword generally needs
 a boundary between it and the next letter. For example, `sinx` stays a string
-of letters, while `sin x` produces `\sin x`. Some commands such as
+of letters, while `sin x` produces `\sin x`. Names such as `sin` and `cos`
+print a function name without taking an argument. Some commands such as
 `hat` and `bb` accept a single attached letter or digit.
 
 ## Grouping and spacing
@@ -94,24 +95,30 @@ seven runs. Now the two neighbors of `over` are just `b` and `c`.
 Within a group, ordinary commands bind from left to right. A prefix command
 such as `sqrt` takes a group on its right. An infix command such as `over`
 uses the previous result on its left and the next group on its right.
-Use square brackets to put a complete command inside another argument.
+When the next group is itself a prefix command, FastMath completes that
+command first, taking its arguments from the same list. This works for
+commands with two arguments, too. Brackets still set a hard boundary.
 
 | Formula | LaTeX | How to read it |
 | --- | --- | --- |
 | `sqrt x over y` | `\frac{\sqrt{x}}{y}` | The numerator is a square root. |
 | `sqrt [x over y]` | `\sqrt{\frac{x}{y}}` | The root covers the fraction. |
 | `a over [sqrt b]` | `\frac{a}{\sqrt{b}}` | The denominator is a square root. |
+| `a over sqrt b` | `\frac{a}{\sqrt{b}}` | The inner root takes b before the fraction takes its denominator. |
+| `sqrt sqrt x` | `\sqrt{\sqrt{x}}` | The inner root consumes x. |
+| `a over root 3 sqrt b+c` | `\frac{a}{\sqrt[3]{\sqrt{b+c}}}` | The cube root takes 3 and the completed square root. |
 | `a over b over c` | `\frac{\frac{a}{b}}{c}` | The first fraction becomes the numerator. |
 | `a over [b over c]` | `\frac{a}{\frac{b}{c}}` | The second fraction forms the denominator. |
 
-In `a over sqrt b`, the denominator receives `sqrt` alone and the parser
-supplies an empty argument. Write `a over [sqrt b]` or `a over sqrt[b]`.
-The same rule applies to `sqrt [sqrt x]`.
+In `sqrt [sqrt] x` the inner command is missing its argument because x
+is outside the brackets. And `sqrt sin x` puts only the name `sin` under
+the root. Write `sqrt [sin x]` to put both the name and x under it.
 
 ### Subscripts and powers
 
 Write scripts tight to their base and use `[ ]` for a longer exponent or index.
-To put both scripts on one base, write the subscript first.
+Either order works for one subscript and one superscript. Repeating the
+same kind of script starts a new pair on the result so far.
 
 | Formula | LaTeX | What changes |
 | --- | --- | --- |
@@ -119,13 +126,13 @@ To put both scripts on one base, write the subscript first.
 | `x ^ 2+1` | `x^{2+1}` | With spaces around the operator, it takes the whole next run. |
 | `x^[n + 1]` | `x^{n+1}` | The brackets specify the exponent. |
 | `x_i^2` | `x_{i}^{2}` | Both scripts attach to x. |
-| `x^2_i` | `{x^{2}}_{i}` | The subscript attaches to the squared expression. |
+| `x^2_i` | `x_{i}^{2}` | Reversing the order keeps both scripts on x. |
 | `x^2^3` | `{x^{2}}^{3}` | Repeated powers bind from the left. |
 | `hatx^2` | `\hat{x}^{2}` | The attached x uses up the accent's argument. |
 | `hat x^2` | `\hat{x^{2}}` | The hat covers the whole run. |
 
-**For the square of a sum, write `(x+y)^2`.** The current parser drops the
-grouping braces in `[x+y]^2` and emits `x+y^{2}`. Parentheses keep the sum visible.
+Invisible groups add no printed delimiters. `[x+y]^2` still emits `x+y^{2}`.
+Write `(x+y)^2` to show the parentheses around the sum.
 
 ### Brackets and delimiters
 
@@ -136,7 +143,41 @@ grouping braces in `[x+y]^2` and emits `x+y^{2}`. Parentheses keep the sum visib
   opening and closing brackets, as in `[ [x] ]`.
 - `l`, `m` and `r` qualify a left, middle or right delimiter. For example,
   `{x m| x in RR}` puts a vertical bar inside a set. Use `abs x` or `norm x`
-  for absolute values or norms. The current `l||x r||` spelling duplicates bars.
+  for absolute values or norms. `l||x r||` prints one double bar on each side,
+  just like `norm x`. An unqualified `||` emits a single `\Vert`.
+
+#### Keeping the letters l and r
+
+To write the function call *l(r)*, type `$l ( r )$`. The spaces after `l`
+and `r` keep them separate from the parentheses. FastMath reads both as
+letters and emits `l\left(r\right)`. In `$l(r)$` both letters would instead
+qualify their neighboring parentheses, leaving an empty pair.
+
+Use `§(` or `§)` for a plain LaTeX parenthesis without a sizing command.
+An escaped parenthesis prints as written and does not start or end a group.
+To get exactly `l(r)` in the exported TeX, type `$l §( r §)$`.
+
+#### Choosing the size of a delimiter
+
+Attach `big`, `Big`, `bigg` or `Bigg` to the delimiter, in increasing size
+order. Each prefix affects just its own delimiter. Leave a space before a
+closing size prefix if it follows a letter, as in `x big)`.
+
+| Formula | LaTeX | Result |
+| --- | --- | --- |
+| `l ( r )` | `l\left(r\right)` | Both letters print. The parentheses size automatically. |
+| `l §( r §)` | `l(r)` | Both letters print with ordinary parentheses. |
+| `big(` | `\big(` | One fixed-size opening parenthesis. |
+| `big(x big)` | `\big(x\big)` | Two fixed-size parentheses. |
+| `Big[x Big]` | `\Big[x\Big]` | Two visible square brackets. |
+| `bigg{x bigg}` | `\bigg\{x\bigg\}` | Two visible braces. |
+| `Bigg(x§)` | `\Bigg(x)` | A large opener with an ordinary closer. |
+| `big(x)` | `\left.\big(x\right)` | The unmarked closer still sizes automatically. |
+
+In the last example, TeX needs a partner for `\right)`. FastMath inserts
+an invisible `\left.` so the explicit opening size stays intact. A space
+between a size and its bracket, as in `big (x)`, keeps `big` literal.
+KaTeX displays double square brackets `[[…]]` at their natural size.
 
 ### Sums, products and integrals
 
@@ -149,6 +190,8 @@ parser matches the innermost bounds first.
 | --- | --- | --- |
 | `sum i=1 to n of i^2` | `\sum_{i=1}^{n}i^{2}` | Sum of squares |
 | `sum i=1 of a_i` | `\sum_{i=1}a_{i}` | Lower bound only |
+| `sum a to b to c of d` | `\sum_{a}^{b to c}d` | The first `to` separates the bounds. The second stays in the upper bound. |
+| `sum a + sum of c` | `\sum a+\sum c` | The second sum claims `of`. Neither sum gets a bound. |
 | `prod to n of x` | `\prod^{n}x` | Upper bound only |
 | `int 0 to 1 of x^2 \,dx` | `\int_{0}^{1}x^{2}\,dx` | Integral with an explicit differential |
 | `lim_[x -> 0] f(x)` | `\lim_{x\to0}f\left(x\right)` | A limit uses an ordinary subscript. |
@@ -157,16 +200,21 @@ If you omit `of` after `to`, the upper bound extends to the end of the group.
 For example, `sum i=1 to n i^2` puts the square in the upper bound. Without
 either marker, `sum i=1` gives an ordinary sum symbol followed by `i=1`.
 
-### Rows, columns and matrices
+### Aligned display formulas and matrices
 
-In display math, `&` marks an alignment point and `//` starts a new row.
-A newline alone acts like a space. FastMath wraps aligned rows in `aligned`
-and multiple unaligned rows in `gathered`. Use `[: … :]` for a matrix or
-`{: … :}` for cases. Separators inside these environments belong to them.
+To line up equations at the equals signs, put `&` immediately before
+each `=` and end every row except the last with `//`. Use a single pair
+of `$$` delimiters around all the rows. A newline alone acts like a space.
+The first display below becomes a LaTeX `aligned` environment. With `//`
+and no `&`, FastMath centers the rows in `gathered` instead.
+
+The next two displays use `[: … :]` for a matrix and `{: … :}` for cases.
+Inside them, `&` separates cells and `//` separates rows.
 
 ```fmmd
 $$
-f(x) &= x^2 // f(2) &= 4
+f(x) &= x^2 //
+f(2) &= 4
 $$
 
 $$
@@ -180,6 +228,10 @@ $$
 
 ### Text, escapes and TeX
 
+- `bb R` gives `\mathbb{R}`. If every token in the argument is a number,
+  `bb` uses `\mathbbm` even inside invisible groups. For instance, `bb1`
+  and `bb [1]` both give `\mathbbm{1}`. The HTML previews use bold digits
+  as an approximation. The exported file retains double-struck digits.
 - Write `text "for every x"` to pass several words to `text`. Quotes preserve
   spaces. A tab inside a formula gives `\quad` and two tabs give `\qquad`.
 - Use `§` to escape one FastMath character. For example, `$a§*b$` gives
@@ -201,10 +253,22 @@ $$
 3. Open [squares.fmmd](examples/squares.fmmd) or create a file ending in `.fmmd`.
    Choose **FastMath: Open Preview to the Side**. Edits appear without saving.
 
+To update FastMath, install the new VSIX over the previous version and reload
+VS Code if prompted. You can leave the old version installed during the update.
+
 The extension provides syntax highlighting, diagnostics, a local KaTeX
 preview and LaTeX export. Ordinary Markdown, Mermaid and LaTeX files retain
 their existing editors. The preview and export work offline without TeX.
 For installation details, see [VS Code's VSIX instructions](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix).
+
+VS Code uses its own bracket colors for visible delimiters and invisible
+groups. Put the caret on a bracket to see its partner. Put it on `over` to
+see both sides of the fraction, or on `root` to see the index and radicand.
+These highlights follow the actual arguments, so `sin` has none. VS Code's
+bracket matching, bracket pair colorization and occurrence highlight settings
+control these features. Operators such as `over`, `sqrt`, `sum`, `in` and
+`>=` share a color category. Named symbols such as `alpha` and `RR` have
+their own category. The active theme determines the exact colors.
 
 ### Export and optional compilation
 
@@ -212,9 +276,7 @@ For installation details, see [VS Code's VSIX instructions](https://code.visuals
    source. For example, `notes.fmmd` produces `notes.tex`. Existing files
    require confirmation unless they match the last export in this session.
    Unsaved target edits are protected. Choose **Save As…** to use another path.
-2. For optional compilation, use the neighboring chevron to select
-   **Export & Compile**, then click the primary button. Choosing a mode
-   alone does nothing to your files. The choice lasts for the open document.
+2. Click **Export & Compile** to export and request a build in one step.
    In a trusted workspace FastMath opens the output and asks LaTeX Workshop
    to build it. Review Workshop's log for the result. If the command is
    unavailable or the active file changes, the exported TeX remains usable.
@@ -228,13 +290,17 @@ For installation details, see [VS Code's VSIX instructions](https://code.visuals
   VS Code for manual builds only. FastMath leaves these settings alone.
 - **Formula underlined** — Check grouping, delimiters and the Problems panel.
   The preview shows unsupported formulas as source while other formulas keep
-  rendering. KaTeX support differs from LaTeX. For example, numeric `bb1`
-  uses `\mathbbm`, which requires LaTeX. A standalone `lims` needs a preceding
+  rendering. KaTeX support differs from LaTeX. A standalone `lims` needs a preceding
   operator. Raw HTML is literal and images use their alt text.
 - **Compilation fails** — Install LaTeX Workshop and a TeX distribution with
   a working recipe. The sample uses pdfLaTeX, `amsmath` and `amssymb`.
-  Depending on the formulas, the preamble also requests `stmaryrd`, `bbm`
-  or `mathalpha` with Dutchcal or Boondox. Links use `hyperref`. Check the
+  FastMath includes the package declarations for its built-in symbols.
+  Depending on the formulas it also requests `stmaryrd` or `mathalpha` with
+  Dutchcal or Boondox. Links use `hyperref`. Numeric `bb` uses `bbm` for
+  1 and 2. If a number needs any other digit, FastMath selects the `bboldx`
+  font for `\mathbbm` throughout that document, with a warning and a bold
+  fallback if the font definition is unavailable. Install the packages in
+  your TeX distribution. Raw TeX commands may need extra packages. Check the
   chosen engine's support for Unicode. Review formulas from unfamiliar
   sources before compiling them. Direct TeX commands can reach the compiler.
 
@@ -249,7 +315,8 @@ a UTF-8 `.fmmd` file. The editor runs locally in the browser. **Save .fmmd**
 LaTeX file. Check your downloads before closing the page. A dot beside the
 filename marks changes since the last source download request.
 
-On narrow screens the preview sits below the editor. Use Tab to move among
+The source editor colors math tokens, headings, emphasis and code while you
+type. On narrow screens the preview sits below the editor. Use Tab to move among
 controls, the editor and the scrollable preview. Select the warning count
 to jump to the next problem.
 
@@ -288,8 +355,9 @@ Workshop and pdfLaTeX integration check. Add `--auto` or `--missing` to the
 Workshop run to exercise automatic builds or an unavailable engine.
 `npm run test:preview` uses headless Edge. Set `VSCODE_EXECUTABLE`,
 `WORKSHOP_PATH` or `BROWSER_EXECUTABLE` for nonstandard installations.
-`npm run test:tex` compiles the example and symbol fixtures with pdfLaTeX.
+`npm run test:tex` compiles the example, grouping and symbol fixtures with pdfLaTeX.
 `npm run test:host -- --vsix` installs the package in an empty test profile.
+Append `--upgrade-from path/to/previous.vsix` to install an older build first.
 `npm run test:site` checks the browser editor on a local project path.
 See [the development plan](DEVELOPMENT_PLAN.md) for measurements and coverage,
 including [parser behavior for review](DEVELOPMENT_PLAN.md#parser-behavior-for-review).

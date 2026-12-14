@@ -1,4 +1,5 @@
 import { parseFormula, table } from '../parser/parser';
+import { fixedSize } from '../parser/tokenize';
 import type { Atom, Expression, SourceRange } from '../parser/types';
 import { formulaInput } from './inline';
 import type { Formula, FormulaSource, Issue } from './source';
@@ -47,8 +48,8 @@ function analyzeTree(span: FormulaSource, atoms: Atom[], root: Expression) {
     if (node.type === 'groupList') node.groups.forEach(visit);
     if (node.type === 'bracketedGroup') {
       const { openingBracket: open, closingBracket: close } = node;
-      if (open.startIdx === open.endIdx) report(close, 'Missing opening bracket.');
-      if (close.startIdx === close.endIdx) report(open, 'Missing closing bracket.');
+      if (open.startIdx === open.endIdx && !fixedSize(close)) report(close, 'Missing opening bracket.');
+      if (close.startIdx === close.endIdx && !fixedSize(open)) report(open, 'Missing closing bracket.');
       visit(node.arguments[0]);
     }
     if (node.type === 'token') {
@@ -67,7 +68,7 @@ export function analyzeFormula(span: FormulaSource): Formula {
   try {
     const { tokens, bound, latex } = parseFormula(formulaInput(span.text));
     return {
-      ...span, tokens: tokens.groups,
+      ...span, tokens: tokens.groups, bound,
       latex: span.display ? displayLatex(latex, bound) : latex,
       ...analyzeTree(span, tokens.groups, bound),
     };

@@ -1,6 +1,6 @@
 # FastMath symbol reference
 
-All 280 spellings from [symbols.ts](src/parser/symbols.ts), grouped by category.
+All 284 spellings from [symbols.ts](src/parser/symbols.ts), grouped by category.
 The input column shows formula bodies. Add dollar signs for inline math in a
 document. See [grouping and spacing](README.md#grouping-and-spacing) for the rules.
 
@@ -38,10 +38,14 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `{` | Open delimiter | `{ x }` | `\left\{x\right\}` |  |
 | `\|` | Delimiter | `l\|x r\|` | `\left\|x\right\|` | Use `abs x` for a single argument. |
 | `\|_` | Open delimiter | `\|_ x _\|` | `\left\lfloor x\right\rfloor` |  |
-| `\|\|` | Delimiter | `l\|\|x r\|\|` | `\left\lVert\rVert x\right\lVert\rVert` | Current output includes both vertical delimiters on each side. Prefer `norm x`. |
+| `\|\|` | Delimiter | `l\|\|x r\|\|` | `\left\lVert x\right\rVert` | One double bar on each side, like `norm x`. Unqualified `\|\|` emits `\Vert`. |
 | `\|~` | Open delimiter | `\|~ x ~\|` | `\left\lceil x\right\rceil` |  |
 | `}` | Close delimiter | `{ x }` | `\left\{x\right\}` |  |
 | `~\|` | Close delimiter | `\|~ x ~\|` | `\left\lceil x\right\rceil` |  |
+| `big` | Qualifier | `big(x big)` | `\big(x\big)` | Size only the adjacent delimiter. A space after `big` leaves the word literal. |
+| `Big` | Qualifier | `Big[x Big]` | `\Big[x\Big]` | The size makes each square bracket visible. |
+| `bigg` | Qualifier | `bigg{x bigg}` | `\bigg\{x\bigg\}` | Use the same prefix at both ends for a fixed-size pair. |
+| `Bigg` | Qualifier | `Bigg(x Bigg)` | `\Bigg(x\Bigg)` | Largest size. An unsized parenthesis on the other side stays automatic. |
 
 ## Matrices and layout
 
@@ -55,7 +59,7 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `:}` | Close delimiter | `{: x :}` | `\begin{cases}x\end{cases}` |  |
 | `[:` | Open delimiter | `[: a & b // c & d :]` | `\begin{matrix}a&b\\c&d\end{matrix}` | A matrix without outer brackets. Enclose it in parentheses if needed. |
 | `^` | Infix | `x^[n + 1]` | `x^{n+1}` | Use brackets for an exponent with multiple terms. |
-| `_` | Infix | `x_i^2` | `x_{i}^{2}` | Write the subscript first to attach both scripts to one base. |
+| `_` | Infix | `x^2_i` | `x_{i}^{2}` | Both `x_i^2` and `x^2_i` attach both scripts to x. |
 | `lims` | Optional bounds | `\sum lims i=1 to n of x_i` | `\sum\limits_{i=1}^{n}x_{i}` | Requires a preceding math operator. |
 | `obrace` | Prefix, 1 argument | `obrace x` | `\overbrace{x}` |  |
 | `oset` | Prefix, 2 arguments | `oset ! =` | `\overset{!}{=}` | Place the first argument above the second. |
@@ -150,7 +154,7 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `root` | Prefix, 2 arguments | `root 3 [x + 1]` | `\sqrt[3]{x+1}` | Index first, radicand second. |
 | `sqcap` | Operator | `x sqcap y` | `x\sqcap y` |  |
 | `sqcup` | Operator | `x sqcup y` | `x\sqcup y` |  |
-| `sqrt` | Prefix, 1 argument | `sqrt x+1` | `\sqrt{x+1}` | A space before the plus sign would end the argument. |
+| `sqrt` | Prefix, 1 argument | `sqrt x+1` | `\sqrt{x+1}` | A space before the plus sign ends the argument. In `sqrt sqrt x` the inner root takes x first. |
 | `xx` | Operator | `x xx y` | `x\times y` |  |
 | `\|><` | Operator | `x \|>< y` | `x\ltimes y` |  |
 | `\|><\|` | Operator | `x \|><\| y` | `x\bowtie y` |  |
@@ -230,7 +234,7 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `Zeta` | Text | `Zeta` | `\Zeta` |  |
 | `alpha` | Text | `alpha` | `\alpha` |  |
 | `bar` | Prefix, 1 argument | `bar x` | `\bar{x}` | Also `barx`. |
-| `bb` | Prefix, 1 argument | `bbR` | `\mathbb{R}` | Also `bbx`. Digits such as `bb1` give `\mathbbm{1}`, which needs the TeX package `bbm`. |
+| `bb` | Prefix, 1 argument | `bb [1]` | `\mathbbm{1}` | Also `bbx`. Digit-only groups use `\mathbbm`, with bold digits in the preview. Letters such as `bbR` use `\mathbb`. |
 | `beta` | Text | `beta` | `\beta` |  |
 | `bold` | Prefix, 1 argument | `bold x` | `\boldsymbol{x}` | Also `boldx`. |
 | `cal` | Prefix, 1 argument | `cal x` | `\mathcal{x}` | Also `calx`. |
@@ -283,10 +287,10 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `coprod` | Optional bounds | `coprod i=1 to n of x` | `\coprod_{i=1}^{n}x` |  |
 | `int` | Optional bounds | `int 0 to 1 of x^2 \,dx` | `\int_{0}^{1}x^{2}\,dx` | Write the differential explicitly. |
 | `oint` | Optional bounds | `oint C of f(z) \,dz` | `\oint_{C}f\left(z\right)\,dz` | A lower limit alone needs `of`. |
-| `over` | Infix | `a+b over c+d` | `\frac{a+b}{c+d}` | Each side takes one group. Spaces around the plus signs change the fraction. |
+| `over` | Infix | `a+b over c+d` | `\frac{a+b}{c+d}` | Each side takes one group. In `a over sqrt b` the whole root forms the denominator. |
 | `prod` | Optional bounds | `prod k=1 to n of k` | `\prod_{k=1}^{n}k` | The product starts after `of`. |
 | `sc` | Prefix, 2 arguments | `sc u v` | `\left<u,v\right>` | An inner product with two arguments. |
-| `sum` | Optional bounds | `sum i=1 to n of i^2` | `\sum_{i=1}^{n}i^{2}` | The word `of` closes the bounds. |
+| `sum` | Optional bounds | `sum i=1 to n of i^2` | `\sum_{i=1}^{n}i^{2}` | The first `to` starts the upper bound. Further occurrences stay in the bound until `of`. |
 
 ## Functions
 
@@ -307,7 +311,7 @@ preview adjustments. The words `to` and `of` mark bounds in context.
 | `csc` | Function | `csc(x)` | `\csc\left(x\right)` |  |
 | `lim` | Function | `lim_[x -> 0] f(x)` | `\lim_{x\to0}f\left(x\right)` | Use a subscript on `lim`. Only bound operators consume `to` and `of`. |
 | `sec` | Function | `sec(x)` | `\sec\left(x\right)` |  |
-| `sin` | Function | `sin(x)` | `\sin\left(x\right)` |  |
+| `sin` | Function | `sin x` | `\sin x` | Prints the function name only. Write `sqrt [sin x]` to put both the name and x under a root. |
 | `sinh` | Function | `sinh(x)` | `\sinh\left(x\right)` |  |
 | `tan` | Function | `tan(x)` | `\tan\left(x\right)` |  |
 | `tanh` | Function | `tanh(x)` | `\tanh\left(x\right)` |  |

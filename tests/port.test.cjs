@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const reference = require('./reference-parser.cjs');
-const { table, HEADERS, TO_OF_GROUP } = require('../dist/parser/symbols.js');
+const output = require('./expected-output.cjs');
+const { table, HEADERS, TO_OF_GROUP, bracketSizes } = require('../dist/parser/symbols.js');
 const { readToken, tokenizeMath } = require('../dist/parser/tokenize.js');
 const { describeTree } = require('./capture.cjs');
 const symbols = require('../dist/parser/symbols.js');
@@ -22,7 +23,9 @@ function definitions(symbols) {
 }
 
 test('symbol definitions, ordering, bracket pairs and reserved words', () => {
-  assert.deepEqual(definitions(table.symbols), definitions(reference.table.symbols));
+  const count = reference.table.symbols.length;
+  assert.deepEqual(definitions(table.symbols.slice(0, count)), definitions(reference.table.symbols));
+  assert.deepEqual(table.symbols.slice(count).map(s => s.str), bracketSizes);
   assert.deepEqual(HEADERS, Array.from(reference.categories));
   assert.equal(TO_OF_GROUP, reference.bounds);
   for (const key of ['leftQ', 'middleQ', 'rightQ', 'dotBracket', 'escapeChar', 'stringDelim']) {
@@ -83,7 +86,7 @@ const { parseMath } = require('../dist/parser/parser.js');
 test('both output modes preserve exact LaTeX, including spacing and control word boundaries', () => {
   for (const source of [...inputs, 'alpha y', '123 456', 'x^[i+1]', 'bb 12', 'x_i^2_y']) {
     for (const spaced of [true, false]) {
-      assert.equal(parseMath(source, spaced), reference.parseMath(source, spaced), source);
+      assert.equal(parseMath(source, spaced), output(source, reference.parseMath(source, spaced)), source);
     }
   }
 });

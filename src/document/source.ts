@@ -1,4 +1,4 @@
-import type { Atom } from '../parser/types';
+import type { Atom, Expression } from '../parser/types';
 
 export interface Range {
   from: number;
@@ -15,6 +15,17 @@ export interface FormulaSource extends Range {
   offsets: number[];
 }
 
+/** Project a formula span onto real source characters, one line at a time.
+ * Exclude synthetic tokens, line endings and Markdown quote/list prefixes. */
+export function forEachSourceLine(f: FormulaSource, start: number, end: number,
+  add: (from: number, to: number) => void) {
+  for (let i = start; i <= end; i++) {
+    if (i !== end && f.text[i] !== '\n') continue;
+    if (start < i) add(f.offsets[start], f.offsets[i]);
+    start = i + 1;
+  }
+}
+
 export interface Issue extends Range {
   message: string;
 }
@@ -22,6 +33,7 @@ export interface Issue extends Range {
 export interface Formula extends FormulaSource {
   latex: string;
   tokens: Atom[];
+  bound?: Expression;
   keywords: number[];
   diagnostics: Issue[];
   failed?: boolean;

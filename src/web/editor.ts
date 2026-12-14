@@ -3,6 +3,7 @@ import { parseDocument } from '../document/document';
 import { contentBlocks } from '../document/content';
 import { PreviewRenderer } from '../preview/patch';
 import { exportDocument } from '../export/tex';
+import { paintSource } from './syntax';
 
 const source = document.querySelector<HTMLTextAreaElement>('#source')!;
 const output = document.querySelector<HTMLElement>('.preview')!;
@@ -18,22 +19,13 @@ let name = '';
 let saved = '';
 let original = '';
 
-// Mirror wrapping in the gutter, including empty lines. Only changed lines
-// need new text. The mirror is never focusable or read by a screen reader.
-function lineNumbers() {
-  const lines = source.value.split('\n');
-  while (gutter.childElementCount > lines.length) gutter.lastElementChild!.remove();
-  lines.forEach((line, index) => {
-    const row = gutter.children[index] ?? gutter.appendChild(document.createElement('div'));
-    const text = line || '\u200b';
-    if (row.textContent !== text) row.textContent = text;
-  });
+function sizeMirror() {
   gutter.style.width = source.clientWidth + 'px';
-  scrollNumbers();
+  scrollMirror();
 }
 
-function scrollNumbers() {
-  gutter.style.transform = `translateY(${-source.scrollTop}px)`;
+function scrollMirror() {
+  gutter.style.transform = `translate(${-source.scrollLeft}px, ${-source.scrollTop}px)`;
 }
 
 function cursor() {
@@ -49,7 +41,8 @@ function render() {
   status.textContent = '';
   const doc = parseDocument(source.value);
   renderer.update(contentBlocks(doc));
-  lineNumbers();
+  paintSource(gutter, doc);
+  sizeMirror();
   cursor();
   const n = doc.formulas.length;
   count.textContent = `${n} formula${n === 1 ? '' : 's'}`;
@@ -72,11 +65,11 @@ function render() {
 }
 
 source.addEventListener('input', render);
-source.addEventListener('scroll', scrollNumbers);
+source.addEventListener('scroll', scrollMirror);
 source.addEventListener('keyup', cursor);
 source.addEventListener('click', cursor);
 source.addEventListener('select', cursor);
-new ResizeObserver(lineNumbers).observe(source);
+new ResizeObserver(sizeMirror).observe(source);
 
 function open(nameWithExtension: string, text: string) {
   if (source.value !== saved && !confirm('Discard the changes to ' + name + '?')) return;

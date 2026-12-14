@@ -55,11 +55,17 @@ if (vsix) {
     .map(folder => path.join(dir, folder, 'resources', 'app', 'out', 'cli.js'))
     .find(file => fs.existsSync(file));
   if (!cli) throw new Error('Set VSCODE_CLI_JS to the local VS Code resources/app/out/cli.js');
-  const install = spawnSync(exe, [cli, '--user-data-dir=' + profile, '--extensions-dir=' + extensions,
-    '--install-extension', path.join(root, 'downloads', 'fastmath.vsix')], {
-    env: { ...env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8', windowsHide: true, timeout: 60000,
-  });
-  if (install.status !== 0) throw install.error || new Error(install.stderr || install.stdout);
+  const older = process.argv.indexOf('--upgrade-from');
+  const packages = [path.join(root, 'downloads', 'fastmath.vsix')];
+  if (older !== -1) packages.unshift(path.resolve(process.argv[older + 1]));
+  for (const file of packages) {
+    const install = spawnSync(exe, [cli, '--user-data-dir=' + profile, '--extensions-dir=' + extensions,
+      '--install-extension', file], {
+      env: { ...env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8', windowsHide: true, timeout: 60000,
+    });
+    if (install.status !== 0) throw install.error || new Error(install.stderr || install.stdout);
+    console.log(install.stdout.trim());
+  }
   env.FASTMATH_INSTALLED_TEST = extensions;
 }
 const result = spawnSync(exe, [

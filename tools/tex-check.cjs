@@ -26,6 +26,17 @@ function compile(name, source) {
 }
 
 compile('squares', fs.readFileSync(path.resolve(__dirname, '../examples/squares.fmmd'), 'utf8'));
+compile('grouping', [
+  '$l ( r )$ and $l §( r §)$ and $§(x§)$ and $big(x)$ and $(x Bigg)$.',
+  '$big($ and $Big)$ and $big(x big)$ and $Big[x Big]$ and $bigg{x bigg}$ and $Bigg(x Bigg)$.',
+  '$big||$ and $bigg|_x bigg_|$ and $Big[[x Big]]$.',
+  '$big[[x]]$ and $[[x Big]]$ and $big<x big>$ and $a over Big(x + y Big)$.',
+  '$bb [1]$ and $bb [0123456789]$ and $bb [12 34]$ and $RR$.',
+  '$a over sqrt b$ and $sqrt sqrt x$ and $root 3 sqrt b+c$.',
+  '$x^2_i$ and $x_i^2$ and $[x+y]^2$ and $l||x r||$.',
+  '$sum a to b to c of d$ and $sum a + sum of c$.',
+  '$$\nf(x) &= x^2 //\nf(2) &= 4\n$$',
+].join('\n\n'));
 compile('commands', [
   'Grüße, Straße, naïve. [Link](https://example.com/a?b=1&x=2#link).',
   '`a_b` and **text**. $bb1$ and $scriptA$.',

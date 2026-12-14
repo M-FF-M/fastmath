@@ -1,28 +1,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ExportModes } = require('../dist/extension/export-mode');
 const manifest = require('../package.json');
 
 test('only FastMath has editor actions and palette hides export controls', () => {
   const { languages, menus } = manifest.contributes;
   assert.deepEqual(languages.map(l => l.extensions), [['.fmmd']]);
-  assert.equal(menus['editor/title'].length, 4);
+  const actions = menus['editor/title'];
+  assert.deepEqual(actions.map(action => action.command),
+    ['fastmath.preview', 'fastmath.export', 'fastmath.exportAndCompile']);
+  assert.deepEqual(actions.map(action => action.group), ['navigation@2.41', 'navigation@2.42', 'navigation@2.43']);
   for (const { when, command } of menus['editor/title']) {
-    assert.match(when, /resourceLangId == fastmath && resourceExtname == \.fmmd/);
+    assert.equal(when, 'resourceLangId == fastmath && resourceExtname == .fmmd');
     if (command.includes('export')) {
       assert.equal(menus.commandPalette.find(m => m.command === command).when, 'false');
     }
   }
-});
-test('selecting and cancelling an export mode only changes per-document state', () => {
-  const modes = new ExportModes();
-  const a = { name: 'a.fmmd' }, b = { name: 'b.fmmd' };
-  assert.equal(modes.includesBuild(a), false);
-  modes.choose(a, true);
-  modes.choose(a, undefined);
-  assert.equal(modes.includesBuild(a), true);
-  assert.equal(modes.includesBuild(b), false);
-  assert.equal(modes.includesBuild({ ...a }), false);
-  modes.choose(a, false);
-  assert.equal(modes.includesBuild(a), false);
 });

@@ -51,11 +51,28 @@ svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width:
 #source, #gutter {
   position: absolute; inset: 0; padding: 24px 24px 32px var(--gutter);
   tab-size: 4; font: 15px/1.68 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap;
-  width: 100%; color: var(--ink);
+  width: 100%; color: var(--ink); font-variant-ligatures: none;
 }
 #source { resize: none; border: 0; background: transparent; height: 100%; caret-color: var(--accent); }
-#gutter { pointer-events: none; user-select: none; color: transparent; counter-reset: line; }
-#gutter div { position: relative; }
+#gutter { pointer-events: none; user-select: none; counter-reset: line; }
+#gutter div { position: relative; min-height: 1.68em; }
+/* The editable text stays visible until the mirror is ready. Changing font
+   weight or spacing in individual spans would move the caret off the text. */
+#gutter:not(:empty) + #source { color: transparent; }
+#source::placeholder { color: var(--quiet); }
+#source::selection { color: transparent; background: color-mix(in srgb, var(--accent) 23%, transparent); }
+.syntax-heading, .syntax-emphasis, .syntax-function { color: var(--accent); }
+.syntax-code, .syntax-string { color: light-dark(#855416, #efc791); }
+.syntax-keyword, .syntax-operator { color: light-dark(#ac245f, #ff96bd); }
+.syntax-number, .syntax-macro { color: var(--live); }
+.syntax-variable { color: light-dark(#13598f, #89cfff); }
+.syntax-enumMember { color: light-dark(#006274, #69d6e5); }
+.syntax-bracket, .syntax-marker { color: light-dark(#85409b, #dca2f4); }
+@media (forced-colors: active) {
+  #gutter { display: none; }
+  #gutter:not(:empty) + #source { color: CanvasText; }
+  #source::selection { color: HighlightText; background: Highlight; }
+}
 #gutter div::before {
   position: absolute; right: calc(100% + 1.2rem); color: var(--quiet);
   white-space: nowrap;

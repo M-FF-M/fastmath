@@ -54,18 +54,6 @@ async function benchmark(previews) {
   assert.ok(stats.p95 < 100);
 }
 
-async function selectBuildMode() {
-  const picked = vscode.commands.executeCommand('fastmath.exportMode');
-  // Drive the editor's Quick Pick. Report a failed interaction instead of
-  // leaving the test host waiting for someone to press Enter.
-  await new Promise(resolve => setTimeout(resolve, 300));
-  await vscode.commands.executeCommand('workbench.action.quickOpenSelectNext');
-  await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
-  await Promise.race([picked, new Promise((_, reject) => {
-    setTimeout(() => reject(new Error('Mode picker stayed open')), 3000);
-  })]);
-}
-
 async function workshopTest(mode) {
   const workshop = vscode.extensions.getExtension('James-Yu.latex-workshop');
   assert.ok(workshop, 'LaTeX Workshop was not loaded');
@@ -85,8 +73,6 @@ async function workshopTest(mode) {
   await waitFor(painted, 'sample preview');
   assert.equal(painted().errors, 0);
   log(`Preview rendered ${painted().count} formulas`);
-  await selectBuildMode();
-  assert.equal(extension.modes.includesBuild(source), true);
   assert.equal(fs.existsSync(base + '.tex'), false);
   assert.equal(await vscode.commands.executeCommand('fastmath.exportAndCompile'), true);
   const active = vscode.window.activeTextEditor.document;
@@ -116,9 +102,53 @@ async function workshopTest(mode) {
   }
 }
 
+async function interactionTest() {
+  const text = '$root 3 [a + (b)]$ and $a over sqrt b$ and $sin x$ and $l||x r||$'
+    + ' and $[[x]]$ and $[: 1 & 2 :]$ and $|_x_|$ and ${x}$ and $l<y r>$'
+    + ' and $sum i=1 to n of hatx$ and $stackrel a b$ and $x in RR$ and $Bigg(x big)$'
+    + ' and $l|z r|$ and $|~x~|$ and ${: x :}$';
+  const doc = await open('matching-' + Date.now() + '.fmmd', text);
+  const editor = vscode.window.activeTextEditor;
+  const at = word => doc.positionAt(text.indexOf(word));
+  async function check(word, expected) {
+    const hits = await vscode.commands.executeCommand('vscode.executeDocumentHighlights', doc.uri, at(word));
+    assert.deepEqual((hits ?? []).map(hit => doc.getText(hit.range)), expected, word);
+  }
+  await check('oot', ['3', '[a + (b)]']);
+  await check('ver', ['a', 'sqrt b']);
+  await check('qrt', ['b']);
+  await check('in x', []);
+  await check('||x', ['l||', 'r||']);
+  await check('um i', ['i=1', 'n']);
+  await check('atx', ['x']);
+  await check('tackrel', ['a', 'b']);
+  await check('Bigg(', ['Bigg(', 'big)']);
+  const tokens = await vscode.commands.executeCommand('vscode.provideDocumentSemanticTokens', doc.uri);
+  const operators = [];
+  let column = 0;
+  for (let i = 0; i < tokens.data.length; i += 5) {
+    column += tokens.data[i + 1];
+    if (tokens.data[i + 4] === 1) operators.push(text.slice(column, column + tokens.data[i + 2]));
+  }
+  assert.deepEqual(operators, ['root', '+', 'over', 'sqrt', '&', 'sum', '=', 'in']);
+  // VS Code first loads TextMate, then overlays semantic colors asynchronously.
+  // Early jumps alone miss regressions where the overlay splits a delimiter.
+  await new Promise(resolve => setTimeout(resolve, 1200));
+  for (const [left, right] of [['[', ']'], ['(', ')'], ['{', '}'], ['[[', ']]'], ['[:', ':]'],
+    ['|_', '_|'], ['l||', 'r||'], ['l<', 'r>'], ['l|z', 'r|$'], ['|~', '~|'], ['{:', ':}']]) {
+    editor.selection = new vscode.Selection(at(left), at(left));
+    await vscode.commands.executeCommand('editor.action.jumpToBracket');
+    await waitFor(() => editor.selection.active.isEqual(at(right)), 'jump from ' + left + ' to ' + right);
+  }
+  log('PASS native bracket jumps, bound arguments, no sin arguments and word operators');
+}
+
 async function installedTest(extensions) {
   const extension = vscode.extensions.getExtension('fastmath.fastmath');
   assert.ok(extension);
+  assert.equal(extension.packageJSON.version, require('../../package.json').version);
+  assert.ok(fs.existsSync(path.join(extension.extensionPath, 'language-configuration.json')));
+  log('FastMath ' + extension.packageJSON.version);
   assert.equal(path.dirname(extension.extensionPath).toLowerCase(), extensions.toLowerCase());
   assert.equal(vscode.extensions.getExtension('James-Yu.latex-workshop'), undefined);
   for (const asset of ['THIRD_PARTY_NOTICES.txt', 'assets/fonts/KaTeX_Main-Regular.woff2',
@@ -132,12 +162,20 @@ async function installedTest(extensions) {
   // A renderer-only error confirms the installed webview ran its local bundle.
   const diagnostics = () => vscode.languages.getDiagnostics(doc.uri).filter(d => d.source === 'FastMath');
   await waitFor(() => diagnostics().length === 1, 'packaged renderer');
-  await vscode.window.activeTextEditor.edit(b => b.replace(doc.lineAt(0).range, 'Test $sqrt x+1$'));
+  await vscode.window.activeTextEditor.edit(b => b.replace(doc.lineAt(0).range,
+    'Test $sqrt x+1$ and $bb [1]$ and $Bigg(x Bigg)$ and $big(x)$ and $l §( r §)$'));
   await waitFor(() => diagnostics().length === 0, 'corrected formula');
   await doc.save();
   assert.equal(fs.existsSync(tex), false);
   assert.equal(await vscode.commands.executeCommand('fastmath.export'), true);
-  assert.ok(fs.readFileSync(tex, 'utf8').includes('\\sqrt{x+1}'));
+  const contents = fs.readFileSync(tex, 'utf8');
+  for (const fragment of ['\\sqrt{x+1}', '\\Bigg(x\\Bigg)', '\\left.\\big(x\\right)', 'l(r)'])
+    assert.ok(contents.includes(fragment), fragment);
+  const second = await open('compile-' + Date.now() + '.fmmd', '$bb [1]$');
+  assert.equal(await vscode.commands.executeCommand('fastmath.exportAndCompile'), true);
+  const output = fs.readFileSync(second.uri.fsPath.replace(/\.fmmd$/, '.tex'), 'utf8');
+  assert.ok(output.includes('\\mathbbm{1}') && output.includes('\\usepackage{bbm}'));
+  await interactionTest();
   log('PASS installed VSIX preview, diagnostics, manual export and bundled assets without Workshop');
 }
 
@@ -187,10 +225,8 @@ exports.run = async function () {
     const insert = text => vscode.window.activeTextEditor.edit(b => b.insert(new vscode.Position(0, 0), text));
     await insert('Saved ');
     await file.save();
-    await selectBuildMode();
-    assert.equal(previews.modes.includesBuild(file), true);
-    assert.equal(await vscode.commands.executeCommand('fastmath.export'), false);
-    previews.modes.choose(file, false);
+    assert.equal(fs.existsSync(target), false);
+    assert.equal(await vscode.commands.executeCommand('fastmath.exportAndCompile', other.uri), false);
     await insert('Unsaved ');
     assert.equal(await vscode.commands.executeCommand('fastmath.export', other.uri), false);
     assert.equal(await vscode.commands.executeCommand('fastmath.preview', other.uri), false);
@@ -199,7 +235,7 @@ exports.run = async function () {
     assert.ok(fs.readFileSync(target, 'utf8').includes('Unsaved Saved Initial.'));
     assert.equal(fs.readFileSync(file.uri.fsPath, 'utf8'), 'Saved Initial.');
     await vscode.commands.executeCommand('undo');
-    log('PASS export of unsaved text, no writes on save or mode change');
+    log('PASS export of unsaved text, no writes on save or mismatched URI');
     const tokens = await vscode.commands.executeCommand('vscode.provideDocumentSemanticTokens', source.uri);
     assert.ok(tokens.data.length > 0);
     const from = (await open('rename-' + Date.now() + '.fmmd')).uri;
@@ -212,7 +248,7 @@ exports.run = async function () {
     assert.notEqual(renamed.languageId, 'fastmath');
     assert.equal(await vscode.commands.executeCommand('fastmath.preview'), false);
     assert.equal(await vscode.commands.executeCommand('fastmath.export'), false);
-    log('PASS semantic tokens, mode picker and rename to Markdown');
+    log('PASS semantic tokens and rename to Markdown');
     for (const name of ['other.md', 'other.mmd', 'other.tex']) {
       const doc = await open(name);
       assert.notEqual(doc.languageId, 'fastmath');
@@ -224,6 +260,7 @@ exports.run = async function () {
     assert.equal(forced.languageId, 'fastmath');
     assert.equal(await vscode.commands.executeCommand('fastmath.preview'), false);
     log('PASS language and preview guards');
+    await interactionTest();
     if (process.env.FASTMATH_BENCH) await benchmark(previews);
   } catch (error) {
     log(error.stack);

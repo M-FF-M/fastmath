@@ -1,6 +1,6 @@
 import {
   BRACKETS, BRACKET_QUALIFIER, CLOSING_B, DEFAULT_B, DEFAULT2_B, GROUPING_B,
-  MIDDLE_B, NOT_INLINE, OPENING_B, SINGLE_LETTER, table,
+  FIXED_SIZE, MIDDLE_B, NOT_INLINE, OPENING_B, SINGLE_LETTER, table,
 } from './symbols';
 import type { Atom, GroupList, Literal, SymbolToken } from './types';
 
@@ -54,6 +54,14 @@ export function readToken(text: string, start: number): Atom {
     const splitsWord = isLetter(text[end - 1]) && isLetter(text[end]);
     const splitsNumber = isDigit(text[end - 1]) && isDigit(text[end]);
     if (!joined && (splitsWord || splitsNumber)) continue;
+    // A size is a qualifier only before a real, attached delimiter. Inspect
+    // the whole next spelling so "big<=" and "big[:" stay a variable followed
+    // by a relation or a matrix. A size never starts with punctuation.
+    if (flags & FIXED_SIZE) {
+      if (end === text.length || isDigit(text[end]) || isSpace(text[end])) continue;
+      const next = readToken(text, end);
+      if (next.type !== 'token' || table.symbols[next.tokenID].type !== BRACKETS) continue;
+    }
     const token: SymbolToken = {
       type: 'token', tokenID, startIdx: start, endIdx: end, inline: !(flags & NOT_INLINE),
     };
@@ -74,6 +82,10 @@ function direction(flags: number): number {
   if (flags & OPENING_B) return OPENING_B;
   if (flags & CLOSING_B) return CLOSING_B;
   return MIDDLE_B;
+}
+
+export function fixedSize(atom: Atom): boolean {
+  return !!atom.qualifierRef && !!(table.symbols[atom.qualifierRef.tokenID].flags & FIXED_SIZE);
 }
 
 /** Qualifiers belong to the following bracket. Without one, parentheses
@@ -102,7 +114,12 @@ export function tokenizeMath(text: string): GroupList<Atom> {
         groups.push({ ...pending, type: 'string' });
       } else {
         if (token.type === 'string') token.unexpected = true;
-        token.bracket = direction(table.symbols[pending.tokenID].flags);
+        const qualifier = table.symbols[pending.tokenID].flags;
+        // A fixed size specifies no direction. Parentheses and similar
+        // delimiters still group normally. Bars and dots remain neutral.
+        if (qualifier & FIXED_SIZE)
+          token.bracket = flags & OPENING_B && flags & CLOSING_B ? MIDDLE_B : direction(flags);
+        else token.bracket = direction(qualifier);
         token.qualifierRef = { ...pending, wSpaceSkip: false };
         token.wSpaceSkip = pending.wSpaceSkip;
       }

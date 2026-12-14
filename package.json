@@ -1,6 +1,6 @@
 {
   "name": "fastmath",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -44,7 +44,8 @@
         ],
         "extensions": [
           ".fmmd"
-        ]
+        ],
+        "configuration": "./language-configuration.json"
       }
     ],
     "commands": [
@@ -65,12 +66,6 @@
         "title": "FastMath: Export & Compile",
         "icon": "$(play-circle)",
         "enablement": "resourceLangId == fastmath && resourceExtname == .fmmd"
-      },
-      {
-        "command": "fastmath.exportMode",
-        "title": "FastMath: Choose Export Mode",
-        "icon": "$(chevron-down)",
-        "enablement": "resourceLangId == fastmath && resourceExtname == .fmmd"
       }
     ],
     "menus": {
@@ -78,22 +73,17 @@
         {
           "command": "fastmath.preview",
           "when": "resourceLangId == fastmath && resourceExtname == .fmmd",
-          "group": "navigation@1"
+          "group": "navigation@2.41"
         },
         {
           "command": "fastmath.export",
-          "when": "resourceLangId == fastmath && resourceExtname == .fmmd && !fastmath.compile",
-          "group": "navigation@2"
+          "when": "resourceLangId == fastmath && resourceExtname == .fmmd",
+          "group": "navigation@2.42"
         },
         {
           "command": "fastmath.exportAndCompile",
-          "when": "resourceLangId == fastmath && resourceExtname == .fmmd && fastmath.compile",
-          "group": "navigation@2"
-        },
-        {
-          "command": "fastmath.exportMode",
           "when": "resourceLangId == fastmath && resourceExtname == .fmmd",
-          "group": "navigation@3"
+          "group": "navigation@2.43"
         }
       ],
       "commandPalette": [
@@ -108,10 +98,6 @@
         {
           "command": "fastmath.exportAndCompile",
           "when": "false"
-        },
-        {
-          "command": "fastmath.exportMode",
-          "when": "false"
         }
       ]
     },
@@ -119,7 +105,29 @@
       {
         "language": "fastmath",
         "scopeName": "text.fastmath",
+        "unbalancedBracketScopes": [
+          "constant.language.fastmath",
+          "constant.character.escape.fastmath",
+          "string.quoted.double.fastmath",
+          "support.function.latex.fastmath"
+        ],
         "path": "./dist/fastmath.tmLanguage.json"
+      }
+    ],
+    "semanticTokenModifiers": [
+      {
+        "id": "math",
+        "description": "A FastMath operator, written as a word or a symbol."
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "fastmath",
+        "scopes": {
+          "operator.math": [
+            "keyword.operator.wordlike.fastmath"
+          ]
+        }
       }
     ]
   },
@@ -129,7 +137,8 @@
     "dist/fastmath.tmLanguage.json",
     "dist/THIRD_PARTY_NOTICES.txt",
     "examples/squares.fmmd",
-    "SYMBOLS.md"
+    "SYMBOLS.md",
+    "language-configuration.json"
   ],
   "capabilities": {
     "untrustedWorkspaces": {

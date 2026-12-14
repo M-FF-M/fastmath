@@ -34,6 +34,8 @@ test('code stays literal and a table separates math from ordinary ampersands', (
 });
 
 test('preamble covers special commands only when used, and reports misplaced limits', () => {
+  assert.match(convert('$bb [1 [3] 5]$').tex, /DeclareMathAlphabet\{\\mathbbm\}\{U\}\{bboldx\}/);
+  assert.match(convert('$bb [1 2] + 345$').tex, /\\usepackage\{bbm\}/);
   const { tex } = convert('Grüße $bb1$ $scriptA$ $[[x]]$ $l(x m| y r)$ $Alpha$');
   for (const s of ['{bbm}', '[scr=boondox]{mathalpha}', '{stmaryrd}', '\\providecommand{\\midd}{\\middle}',
     '\\providecommand{\\Alpha}{A}', 'Grüße']) assert.ok(tex.includes(s), s);

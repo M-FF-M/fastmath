@@ -160,7 +160,8 @@ test('README snippets agree and the example proof survives a partially typed for
 
 test('partially typed documents stay exportable with ordered highlight and diagnostic ranges', () => {
   const { exportDocument } = require('../dist/export/tex');
-  const { highlights } = require('../dist/extension/highlighting');
+  const { highlights } = require('../dist/document/highlighting');
+  const { matchesAt } = require('../dist/document/matching');
   let seed = 3675201;
   function choose(items) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -179,6 +180,10 @@ test('partially typed documents stay exportable with ordered highlight and diagn
     for (const { from, to } of highlights(doc)) {
       assert.ok(from >= end && from < to && to <= source.length, source);
       assert.doesNotMatch(source.slice(from, to), /[\r\n]/);
+      for (const span of matchesAt(doc, from)) {
+        assert.ok(span.from >= 0 && span.from < span.to && span.to <= source.length, source);
+        assert.doesNotMatch(source.slice(span.from, span.to), /[\r\n]/);
+      }
       end = to;
     }
     for (const { from, to } of result.diagnostics) {
