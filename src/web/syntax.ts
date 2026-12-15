@@ -11,8 +11,9 @@ function marks(doc: FastMathDocument): Mark[] {
   const result: Mark[] = highlights(doc);
   function visit(node: DocumentNode, inherited = '') {
     const { name, from, to, formula } = node;
+    if (node.reference) return;
     if (formula) {
-      if (formula.delimiter === 'dollars') {
+      if (formula.delimiter === 'dollars' && !formula.equation) {
         const marker = formula.display ? '$$' : '$';
         const raw = doc.source.slice(from, to);
         const first = raw.indexOf(marker), last = raw.lastIndexOf(marker);

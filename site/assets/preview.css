@@ -49,3 +49,39 @@ body { margin: 0; color: var(--ink); background: var(--paper); }
 .preview .katex { font-size: 1.11em; }
 .preview .math-error { text-decoration: underline wavy var(--error); white-space: pre-wrap; }
 .preview .math-error:empty::after { content: '…'; color: var(--error); }
+
+/* Keep the equation tag in view when a wide formula scrolls. */
+.preview .equation-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: .85em;
+  font-style: normal;
+}
+.preview .equation-row .display-math { min-width: 0; }
+.preview .equation-row .katex-display { width: max-content; min-width: 100%; }
+.preview .equation-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.preview .fm-reference { text-decoration: underline; text-decoration-thickness: .06em; }
+.preview .fm-reference:focus-visible, .preview [id^="fm-"]:focus {
+  outline: 2px solid var(--vscode-focusBorder, var(--accent));
+  outline-offset: .25em;
+}
+.preview .statement {
+  border-inline-start: .18em solid var(--accent);
+  margin: 1.4em 0;
+  padding: .15em 0 .15em 1em;
+}
+.preview .statement > h4:first-child {
+  margin: 0 0 .35em;
+  font: normal 650 1em/1.45 var(--vscode-font-family, system-ui, sans-serif);
+}
+.preview .statement > :nth-child(2) { margin-top: 0; }
+.preview .statement > :last-child { margin-bottom: 0; }
+.preview :is(.theorem, .lemma, .corollary) { font-style: italic; }
+.preview :is(.theorem, .lemma, .corollary) em { font-style: normal; }
+.preview .proof { border-color: var(--line); }
+.preview .proof > h4:first-child { font-style: italic; font-weight: normal; }
+.preview .proof-end { display: flow-root; }
+.preview .qed { font: normal 1.2em/1.35 serif; }
+.preview .proof-end > .qed { float: inline-end; margin-inline-start: .5em; }
+.preview .proof > .qed { display: block; text-align: end; }

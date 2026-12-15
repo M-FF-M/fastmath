@@ -1,4 +1,4 @@
-import type { DocumentNode, FastMathDocument, Range } from './source';
+import type { DocumentNode, FastMathDocument, Range, StatementKind, TargetKind } from './source';
 
 /** A small, serializable vocabulary shared by the preview and TeX exporter.
  * Only these tags are emitted, even when the input contains raw HTML. */
@@ -13,7 +13,21 @@ export type Content = string | {
   start?: number;
   align?: 'left' | 'right' | 'center';
 } | {
+  tag: 'reference';
+  kind: TargetKind;
+  key: string;
+  number: number;
+} | {
+  tag: 'statement';
+  kind: StatementKind;
+  title?: string;
+  number?: number;
+  key?: string;
+  children: Content[];
+} | {
   tag: 'math';
+  number?: number;
+  key?: string;
   display: boolean;
   text: string;
   latex: string;
@@ -130,11 +144,26 @@ export function contentBlocks(doc: FastMathDocument): Block[] {
   }
 
   function convert(node: DocumentNode): Content[] {
-    const { name, children, formula } = node;
+    const { name, children, formula, statement, reference, target } = node;
+    // Send only resolved numbers and validated keys. Absolute label positions
+    // would invalidate the preview cache whenever unrelated prose moves.
+    if (reference) {
+      if (!reference.target) return [raw(reference)];
+      const { kind, number } = reference.target;
+      return [{ tag: 'reference', key: reference.key, kind, number }];
+    }
+    if (statement) return [{
+      tag: 'statement', kind: statement.kind, title: statement.title && raw(statement.title),
+      number: target?.number, key: target?.key, children: children.flatMap(convert),
+    }];
     if (formula) {
       const { text, latex, display, failed, from, to } = formula;
       const item: Content = { tag: 'math', text, latex, display, failed,
         offset: from - blockStart, length: to - from };
+      if (target) {
+        item.number = target.number;
+        item.key = target.key;
+      }
       if (formula.delimiter !== 'spaces') return [item];
       const before = /[([{]/.test(source[from - 1]) ? '' : ' ';
       const after = to === source.length || /[.,;:!?)\]}]/.test(source[to]) ? '' : ' ';

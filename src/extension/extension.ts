@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { Previews } from './preview';
 import { highlights, tokenTypes } from '../document/highlighting';
 import { matchesAt } from '../document/matching';
+import { definitionAt } from '../document/numbering';
 import { isFastMath, snapshot } from './documents';
 import { Diagnostics } from './diagnostics';
 import { registerActions } from './actions';
@@ -38,6 +39,14 @@ export function activate(context: vscode.ExtensionContext) {
   const previews = new Previews(context.extensionUri, diagnostics);
   context.subscriptions.push(diagnostics);
   const selector = { language: 'fastmath', pattern: '**/*.fmmd' };
+  context.subscriptions.push(vscode.languages.registerDefinitionProvider(selector, {
+    provideDefinition(document, position) {
+      if (!isFastMath(document)) return;
+      const label = definitionAt(snapshot(document), document.offsetAt(position));
+      if (label) return new vscode.Location(document.uri,
+        new vscode.Range(document.positionAt(label.from), document.positionAt(label.to)));
+    },
+  }));
   const legend = new vscode.SemanticTokensLegend([...tokenTypes], ['math']);
   context.subscriptions.push(vscode.languages.registerDocumentHighlightProvider(selector, {
     provideDocumentHighlights(document, position) {

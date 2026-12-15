@@ -13,19 +13,39 @@ function compile(name, source) {
   const { tex, diagnostics } = exportDocument(doc);
   assert.deepEqual(diagnostics, []);
   fs.writeFileSync(path.join(out, name + '.tex'), tex);
-  const result = spawnSync('pdflatex', ['-no-shell-escape', '-interaction=nonstopmode', name + '.tex'],
-    { cwd: out, encoding: 'utf8', timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    const errors = result.stdout.match(/^!.*(?:\r?\n.*){2}/gm) ?? [];
-    throw new Error(errors.length ? errors.slice(0, 15).join('\n') : result.stdout.slice(-600));
+  const passes = doc.targets.some(t => t.key) ? 2 : 1;
+  for (let pass = 0; pass < passes; pass++) {
+    const result = spawnSync('pdflatex', ['-no-shell-escape', '-interaction=nonstopmode', name + '.tex'],
+      { cwd: out, encoding: 'utf8', timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      const errors = result.stdout.match(/^!.*(?:\r?\n.*){2}/gm) ?? [];
+      throw new Error(errors.length ? errors.slice(0, 15).join('\n') : result.stdout.slice(-600));
+    }
   }
   const log = fs.readFileSync(path.join(out, name + '.log'), 'utf8');
   assert.deepEqual(log.match(/^(?:Missing character:|LaTeX Font Warning:).*$/gm) ?? [], []);
+  if (passes === 2) {
+    assert.doesNotMatch(log, /undefined references|multiply defined|Label\(s\) may have changed|Package amsthm Warning/);
+    const aux = fs.readFileSync(path.join(out, name + '.aux'), 'utf8');
+    for (const { key, number } of doc.targets) {
+      if (key) assert.ok(aux.includes(`\\newlabel{${key}}{{${number}}`), key);
+    }
+  }
   console.log(`PASS ${name}.pdf (${doc.formulas.length} formulas)`);
 }
 
 compile('squares', fs.readFileSync(path.resolve(__dirname, '../examples/squares.fmmd'), 'utf8'));
+compile('references', fs.readFileSync(path.resolve(__dirname, '../examples/references.fmmd'), 'utf8'));
+compile('proofs', [
+  '::: Theorem {#thm:test} A ] B & 50% of $x$', 'A statement with a list.', '', '- One', '- Two', ':::',
+  '::: proof', 'By {@thm:test} the result follows.', ':::',
+  '::: Proof', 'The two steps are', '', '1. First', '2. Last', ':::',
+  '::: PROOF', 'An ordinary display follows.', '$$x=y$$', ':::',
+  '::: proof', 'A multiline display follows.', '$$', 'a &= 1 // b &= 2', '$$', ':::',
+  '::: Proof', 'A numbered display follows.', '', '  {#eq:last}', '  a+b // c+d', ':::',
+  'See {@eq:last}.',
+].join('\n'));
 compile('grouping', [
   '$l ( r )$ and $l §( r §)$ and $§(x§)$ and $big(x)$ and $(x Bigg)$.',
   '$big($ and $Big)$ and $big(x big)$ and $Big[x Big]$ and $bigg{x bigg}$ and $Bigg(x Bigg)$.',

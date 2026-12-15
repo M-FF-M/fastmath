@@ -46,7 +46,7 @@ function render() {
   cursor();
   const n = doc.formulas.length;
   count.textContent = `${n} formula${n === 1 ? '' : 's'}`;
-  const warnings = doc.formulas.flatMap(formula => formula.diagnostics);
+  const warnings = [...doc.diagnostics];
   for (const node of output.querySelectorAll<HTMLElement>('.math-error')) {
     const from = Number(node.closest('section')!.dataset.from) + Number(node.dataset.offset);
     warnings.push({ from, to: from + Number(node.dataset.length), message: node.title });
@@ -61,7 +61,7 @@ function render() {
     source.focus();
     source.setSelectionRange(from, to);
   };
-  for (const link of output.querySelectorAll('a[href]')) link.setAttribute('target', '_blank');
+  for (const link of output.querySelectorAll('a[href]:not(.fm-reference)')) link.setAttribute('target', '_blank');
 }
 
 source.addEventListener('input', render);

@@ -18,14 +18,35 @@ through final verification, within the 90-minute limit. A3 through F3 took
 | [Build the static editor](#f-static-browser-editor-second-priority) | Complete | 4 min 48 s |
 
 The total for the 47 chunks is **52 min 33 s**, including 5 min 16 s for A1
-and A2 in the previous session. The original implementation is complete.
-The [next proposal](#proposal-for-numbered-equations-and-mathematical-statements)
-is ready for review.
+and A2 in the previous session. [Phase G](#phase-g-numbered-equations-and-mathematical-statements)
+adds numbered equations, statements, proofs and links.
+
+## FastMath 0.4.1
+
+**Current download** — [FastMath 0.4.1](downloads/fastmath.vsix).
+An indented display now accepts `{#eq:name}` on its own first indented line.
+The [example](README.md#numbered-equations-and-statements) shows how to
+reference several aligned rows with one number. The label stays outside
+the formula. Both display styles share numbering, validation, navigation
+and TeX export. The explicit-only option still disables indentation syntax.
+
+All 155 tests passed. An isolated VS Code profile upgraded from 0.4.0
+and exported a linked indented equation. The browser checks covered
+local files and the Pages path. Two pdfLaTeX passes resolved the
+reference to a multiline indented display at the end of a proof.
+
+## FastMath 0.4.0
+
+See the [authoring guide](README.md#numbered-equations-and-statements) and
+[worked example](examples/references.fmmd). Statement names accept any
+capitalization. Both previews show the same numbers, including forward
+references. Activate a link with the mouse or keyboard. In the VS Code
+source, **Go to Definition** jumps from a reference to its label.
+Compilation remains an explicit action. No npm dependencies were added.
 
 ## FastMath 0.3.1
 
-**Current download** — [FastMath 0.3.1](downloads/fastmath.vsix). Added
-`limsup`, `liminf`, `log`, `ln`, `exp`, `det`, `rank`, `tr`, `ker`, `dim`,
+Added `limsup`, `liminf`, `log`, `ln`, `exp`, `det`, `rank`, `tr`, `ker`, `dim`,
 `gcd` and `lcm` to both editors and TeX export. Like `sin`, each leaves the
 next group untouched. `rank`, `tr` and `lcm` use `\operatorname` from the
 existing `amsmath` package. The [symbol reference](SYMBOLS.md) now lists
@@ -85,11 +106,11 @@ arrows, `ddot`, `ddag`, `ddots` and the superset relations.
   median **29.3 ms**, **45.2 ms** at the 95th percentile and **53.5 ms**
   at most on the test machine. Only the 50 formula edits required typesetting.
 
-## Proposal for numbered equations and mathematical statements
+## Phase G. Numbered equations and mathematical statements
 
-**For review, outside 0.3.0.** The [original syntax notes](README.md#special-characters)
-suggested `Theorem` and `Definition` with titles and `Proof … qed`. Keep
-those familiar names and use explicit block boundaries. That lets authors
+The [original syntax notes](README.md#special-characters) suggested `Theorem`
+and `Definition` with titles and `Proof … qed`. The implemented syntax keeps
+these familiar names and uses explicit block boundaries. That lets authors
 start an ordinary paragraph with “Theorem” or “Proof” and include multiple
 Markdown paragraphs in a statement. Closing a proof supplies the square.
 
@@ -127,23 +148,23 @@ Taking $b = 1$ in {@thm:bound} gives $2 a <= a^2 + 1$.
 Equality holds in {@cor:unit} when $a = 1$.
 ```
 
-The opening sentence would read “By **Lemma 2** and **Equation (1)** we
+The opening sentence reads “By **Lemma 2** and **Equation (1)** we
 obtain **Theorem 3**.” Each bold phrase here represents a single clickable
 link. The first statement is **Definition 1 (Nonnegative number)**. The
 proof ends with □ and the next heading is **Corollary 4**.
 
-### Authoring rules proposed for the first version
+### Authoring rules
 
 | Construct | Source | Numbering and links |
 | --- | --- | --- |
-| Equation | `$$ {#eq:expand}` on its own line, then a body and a closing `$$` | One right-aligned number per labeled display, including all rows joined with `//`. Use separate blocks to number rows individually. |
+| Equation | Open with `$$ {#eq:expand}` and close with `$$`, or put `{#eq:expand}` alone on the first line of an indented display. | One right-aligned number per labeled display, including all rows joined with `//`. Use separate blocks to number rows individually. |
 | Definition | `::: definition {#def:name} Optional title` | Upright body. Refer with `{@def:name}`. |
 | Theorem | `::: theorem {#thm:name} Optional title` | Emphasized body. Refer with `{@thm:name}`. |
 | Lemma | `::: lemma {#lem:name} Optional title` | Same style as a theorem. Refer with `{@lem:name}`. |
 | Corollary | `::: corollary {#cor:name} Optional title` | Same style as a theorem. Refer with `{@cor:name}`. |
 | Proof | `::: proof`, body, then `:::` | Unnumbered, no label, automatic open square. A proof can contain links to other targets. |
 
-- Keep existing dollar displays and indented displays unnumbered. The
+- Keep unlabeled dollar displays and indented displays unnumbered. The
   optional first-line label is outside formula syntax. A labeled display
   still supports `&`, `//`, matrices and the existing grouping conventions.
 - The four statement types share a document-wide counter in reading order.
@@ -151,10 +172,12 @@ proof ends with □ and the next heading is **Corollary 4**.
   headings. A statement may omit the title, the label or both. Unlabeled
   statements still take a number. Only explicit labels are reference targets.
 - Use a top-level opener and a line containing only `:::` as the closer.
-  Allow ordinary Markdown, code, lists, multiple paragraphs and displays
-  within a block. Start with plain-text titles and no nested statement or
-  proof fences. Put the proof after the statement. A `:::` inside fenced
-  code or a display cannot close the surrounding block.
+  `::: Definition`, `::: definition` and `::: DEFINITION` are equivalent.
+  This applies to every statement type and to proofs. Titles are plain
+  text. The body accepts Markdown, code, lists, paragraphs and displays.
+  Put proofs after their statements. A new opener interrupts an unfinished
+  block. A `:::` inside fenced code or a display cannot close the surrounding
+  block.
 - Use case-sensitive keys of the form `kind:name`. Require the matching
   prefix from the table and let the name match `[A-Za-z][A-Za-z0-9.-]*`.
   References work before and after the target, including in another
@@ -167,52 +190,71 @@ proof ends with □ and the next heading is **Corollary 4**.
   ambiguous reference as its original text. Suppress ambiguous anchors
   and TeX labels so no link silently leads to the wrong statement.
 
-### Implementation and verification
+### Implementation
 
-1. Extend the shared Markdown block and inline parsers in `src/document/`.
-   Record the delimiter, label, title and body ranges in original UTF-16
-   coordinates. Reuse the current formula parser for each math body.
-   Preserve the first-line explicit mode and CRLF mapping. Parse block
-   boundaries before searching for inline references.
-2. Walk the parsed document once to assign numbers and index labels, then
-   resolve references in a second pass. Keep the index local to one
-   document version. Expose typed statements, displays and references to
-   `contentBlocks` with stable target IDs. Invalidate changed headings,
-   numbers and links after an earlier edit, while reusing unchanged KaTeX
-   renders. VS Code and the browser should show identical numbering.
-3. Use a separate number column for displays in both HTML previews. Keep
-   the number visible when the formula scrolls on narrow screens. Give
-   statement headings accessible names. Use text nodes and local fragment
-   links to validated IDs. In the VS Code webview handle navigation locally
-   and focus the destination. Preserve the existing restrictions on URLs,
-   HTML and KaTeX. Color the markers in source and offer Go to Definition
-   on references using the same index.
-4. In `src/export/` wrap labeled displays in `equation`, leaving existing
-   `aligned` or `gathered` content inside. Emit `\label` once per target.
-   Use `amsthm` after `amsmath`, a `theorem` counter shared by `lemma`,
-   `corollary` and `definition`, and the `definition` theorem style for
-   definitions. Escape titles like prose. Load `hyperref` for references
-   and generate a single link for the whole phrase, for example
-   `\hyperref[eq:expand]{Equation~(\ref*{eq:expand})}`.
-5. Use the `proof` environment and its automatic QED symbol. Check one
-   square at the end of prose, lists and final displays. Use `\qedhere`
-   where the display supports it, otherwise put the square on its own
-   right-aligned line. Mirror this behavior in HTML. Test exported fixtures
-   with two pdfLaTeX passes so forward references settle. Keep compilation
-   user-triggered and let the chosen Workshop recipe manage reruns.
+1. [Display parsing](src/document/display.ts) keeps labels outside formula
+   input. [Statement parsing](src/document/statements.ts) pairs top-level
+   markers after Markdown has protected code and math. Delimiters, labels,
+   titles and bodies retain their original UTF-16 ranges, including CRLF.
+2. [Numbering](src/document/numbering.ts) assigns both counters and indexes
+   labels before resolving references. Only validated, unique keys can
+   supply IDs or TeX labels. The shared document snapshot also powers
+   semantic highlighting, diagnostics and Go to Definition.
+3. [Preview rendering](src/preview/render.ts) places the number outside the
+   scrolling formula and builds headings from text nodes. The webview and
+   browser handle links locally, moving focus to the target. Numbers are
+   part of the block cache key. The separate KaTeX cache reuses unchanged
+   formula bodies even when every number changes.
+4. [TeX export](src/export/tex.ts) wraps labeled displays in `equation`,
+   preserving `aligned` and `gathered`. `amsthm` shares the `theorem` counter
+   with `lemma`, `corollary` and `definition`. Escaped titles are grouped
+   inside optional arguments. Each reference uses one `\hyperref` containing
+   `\ref*`. An outer `\mbox` keeps the name and number on one line.
+5. The proof environment supplies one open square. A final unnumbered
+   display uses `\qedhere`. Lists and numbered displays get the square on
+   a separate line. Both HTML previews mirror that placement. The local
+   test runs pdfLaTeX twice for labeled documents. Workshop's chosen recipe
+   controls reruns during ordinary use.
 
-| Chunk | Estimate | Completion check |
-| --- | ---: | --- |
-| G1 | 15 min | Parse labeled displays and references. Check old displays, escapes, tables, code and exact source ranges. |
-| G2 | 20 min | Parse all five block types with Markdown bodies, optional titles, source recovery and diagnostics. |
-| G3 | 15 min | Build the index and resolve references. Test edits, deletions, forward links, duplicate keys and proof restrictions. |
-| G4 | 20 min | Render both previews, link and focus targets, highlight markers and test keyboard navigation, narrow layouts and renumbering. |
-| G5 | 20 min | Export and compile twice. Compare numbers and titles to the example above, check PDF destinations, package selection and one square per proof. |
-| G6 | 15 min | Check installed VSIX, static files and existing examples. Record preview timing and add the approved syntax to the README. |
+### Phase G verification on 2026-12-14
 
-Estimated total **105 minutes**. Each chunk can be paused independently.
-No new npm dependency is expected. Review the label spelling, shared statement
-counter and one number per aligned display before implementing G1.
+All six chunks are complete. Elapsed time was about **19 minutes** within
+the 90-minute limit. The individual times are rounded to the nearest half
+minute and include local checks. The original estimates totaled 105 minutes.
+
+| Chunk | Estimate | Approx. elapsed | Verified result |
+| --- | ---: | ---: | --- |
+| G1 ✓ | 15 min | 3 min | Labeled displays, escapes, table cells, links and exact source ranges. |
+| G2 ✓ | 20 min | 1 min 30 s | Five case-insensitive block names, plain titles, Markdown bodies and recovery from incomplete fences. |
+| G3 ✓ | 15 min | 1 min 30 s | Separate counters, forward links, edits, duplicate labels, invalid names and proof restrictions. |
+| G4 ✓ | 20 min | 4 min | Both previews, local focus, source highlighting, Go to Definition, narrow screens and cached math after renumbering. |
+| G5 ✓ | 20 min | 3 min | Two-pass TeX export, five PDF destinations and one square per proof. |
+| G6 ✓ | 15 min | 6 min | README, example, stress tests, benchmarks, static editor, clean VSIX installation and upgrade from 0.3.1. |
+
+- Node 22.16.0 passed 152 tests. The Node 18.18.2 stress run passed the
+  same suite with 50,000 formulas and 20,000 partially typed documents.
+  [Numbering tests](tests/numbering.test.cjs) cover all 705 prefixes of the
+  worked example. An additional local check exercised 20,000 mixtures of
+  incomplete fences, labels, links, Markdown and math.
+- In VS Code 1.150.0, the installed VSIX navigated to all five targets,
+  reported both broken links during an unsaved rename, cleared them on
+  undo and exported eight references only on request. Both installation
+  paths used isolated profiles without Workshop. All 72 extension files
+  matched the build, including the new example.
+- Both 1,000-line benchmarks used 200 formulas and 100 measured edits
+  on an Intel Core i7-1260P. The original workload measured 32.1 ms median
+  and 37.8 ms at the 95th percentile. With 200 linked lemmas the median
+  was 23.9 ms and the 95th percentile was 37.8 ms. Both stayed below the
+  100 ms target and only the 50 formula edits triggered new typesetting.
+- Edge passed the local-file checks and the simulated Pages path at
+  1366, 390 and 320 pixels. Tab and Enter moved focus to a statement
+  and an equation. A long equation scrolled independently of its number.
+  Checked all 66 site assets against the portable build.
+- pdfLaTeX compiled six fixtures with 367 formulas and shell escape
+  disabled. The two labeled fixtures resolved on the second pass. Verified
+  the five named destinations and inspected the PDFs for unbroken links
+  and a single square after prose, lists, single and multiline displays,
+  and a numbered display. No missing characters or font warnings appeared.
 
 ## FastMath 0.2.1 delimiter sizes
 
@@ -783,7 +825,7 @@ partial expression will compile in TeX.
 Repeat these checks before distributing a new build.
 
 - **Parser compatibility** — Check frozen JavaScript results and the reviewed
-  exceptions through 0.3.1. New document syntax remains outside the standalone formula API.
+  exceptions through 0.4.0. New document syntax remains outside the standalone formula API.
 - **Editing** — Check the same mixed document in preview, highlighting and export.
   Meet the latency target, recover from partial formulas and leave unrelated files alone.
 - **Explicit actions** — Verify no FastMath export or build on typing, saving, opening,

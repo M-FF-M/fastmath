@@ -24,10 +24,13 @@ async function waitFor(check, description) {
   }
 }
 
-async function benchmark(previews) {
-  const text = Array.from({ length: 200 }, (_, i) =>
-    [`## Example ${i}`, '', `For $x_${i}^2 >= 0$ we have`, 'a nonnegative square.', '']).flat().join('\n');
-  const doc = await open('timing.fmmd', text);
+async function benchmark(previews, numbered = false) {
+  const text = Array.from({ length: 200 }, (_, i) => [
+    numbered ? `::: Lemma {#lem:a${i}}` : `## Example ${i}`,
+    numbered ? `By {@lem:a${(i + 1) % 200}}` : '',
+    `For $x_${i}^2 >= 0$ we have`, 'a nonnegative square.', numbered ? ':::' : '',
+  ]).flat().join('\n');
+  const doc = await open(numbered ? 'numbered-timing.fmmd' : 'timing.fmmd', text);
   const key = doc.uri.toString();
   const painted = () => previews.painted.get(key)?.version === doc.version;
   await vscode.commands.executeCommand('fastmath.preview');
@@ -49,7 +52,7 @@ async function benchmark(previews) {
   const total = field => samples.reduce((sum, p) => sum + p[field], 0);
   const stats = { cpu: require('node:os').cpus()[0].model, p50: timing[49], p95: timing[94],
     max: timing.at(-1), hits: total('hits'), changed: total('changed'), typeset: total('typeset') };
-  log(JSON.stringify(stats));
+  log(JSON.stringify({ numbered, ...stats }));
   await vscode.commands.executeCommand('workbench.action.files.revert');
   assert.ok(stats.p95 < 100);
 }
@@ -119,6 +122,13 @@ async function checkEmphasis() {
     const explicit = await open('explicit.fmmd', '<!-- fastmath explicit -->\nTest   a*h*i   then $a*h*i$.');
     const tokens = await capture(explicit);
     assert.equal(tokens.filter(s => s.t.includes('meta.math.fastmath') && s.c === 'h').length, 1);
+    const blocks = await open('fences.fmmd', [
+      '::: DEFINITION {#def:X} Name', 'See {@eq:one}.', ':::',
+      '$$ {#eq:one}', 'a &= b', '$$', '::: Proof', 'Done.', ':::',
+    ].join('\n'));
+    const marks = await capture(blocks);
+    for (const token of ['::: DEFINITION', '::: Proof', '{#def:X}', '{#eq:one}', '{@eq:one}'])
+      assert.ok(marks.some(s => s.c === token && /(?:constant\.language|keyword\.control)\.fastmath/.test(s.t)), token);
     log('PASS Markdown emphasis outside explicit and triple-space inline math');
   }
 }
@@ -177,6 +187,49 @@ async function interactionTest() {
   await checkEmphasis();
 }
 
+async function referenceTest(previews) {
+  const sample = fs.readFileSync(path.resolve(__dirname, '../../examples/references.fmmd'), 'utf8');
+  const doc = await open('references-' + Date.now() + '.fmmd', sample);
+  const editor = vscode.window.activeTextEditor;
+  const tex = doc.uri.fsPath.replace(/\.fmmd$/, '.tex');
+  const diagnostics = () => vscode.languages.getDiagnostics(doc.uri).filter(d => d.source === 'FastMath');
+  const target = async key => {
+    const position = doc.positionAt(doc.getText().indexOf('{@' + key + '}') + 3);
+    const locations = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', doc.uri, position);
+    return locations.map(location => doc.getText(location.range ?? location.targetSelectionRange));
+  };
+  assert.equal(await vscode.commands.executeCommand('fastmath.preview'), true);
+  if (previews) {
+    const paint = () => previews.painted.get(doc.uri.toString());
+    await waitFor(() => paint()?.version === doc.version, 'numbered preview');
+    assert.equal(paint().count, 13);
+    assert.equal(paint().errors, 0);
+    await editor.edit(edit => edit.insert(doc.positionAt(0), '::: THEOREM\nEarlier.\n:::\n\n'));
+    await waitFor(() => paint()?.version === doc.version, 'renumbering');
+    assert.equal(paint().typeset, 0);
+    assert.ok(paint().changed > 1);
+    await vscode.commands.executeCommand('undo');
+    await waitFor(() => doc.getText() === sample, 'restoring numbering');
+  }
+  for (const key of ['eq:expand', 'def:nonnegative', 'thm:bound', 'lem:square', 'cor:unit'])
+    assert.deepEqual(await target(key), ['{#' + key + '}']);
+  const label = '{#eq:expand}';
+  const index = sample.indexOf(label);
+  const range = new vscode.Range(doc.positionAt(index), doc.positionAt(index + label.length));
+  await editor.edit(edit => edit.replace(range, '{#eq:new}'));
+  await waitFor(() => diagnostics().length === 2, 'missing equation diagnostics');
+  assert.ok(diagnostics().every(d => doc.getText(d.range) === '{@eq:expand}'));
+  assert.deepEqual(await target('eq:expand'), []);
+  await vscode.commands.executeCommand('undo');
+  await waitFor(() => doc.getText() === sample && !diagnostics().length, 'restored reference');
+  assert.equal(fs.existsSync(tex), false);
+  assert.equal(await vscode.commands.executeCommand('fastmath.export'), true);
+  const output = fs.readFileSync(tex, 'utf8');
+  assert.ok(output.includes('\\begin{proof}') && output.includes('\\label{eq:expand}'));
+  assert.equal(output.match(/\\hyperref\[/g)?.length, 8);
+  log('PASS numbered preview, Go to Definition, unsaved references, undo and manual export');
+}
+
 async function installedTest(extensions) {
   const extension = vscode.extensions.getExtension('fastmath.fastmath');
   assert.ok(extension);
@@ -185,6 +238,7 @@ async function installedTest(extensions) {
   log('FastMath ' + extension.packageJSON.version);
   assert.equal(path.dirname(extension.extensionPath).toLowerCase(), extensions.toLowerCase());
   assert.equal(vscode.extensions.getExtension('James-Yu.latex-workshop'), undefined);
+  assert.ok(fs.existsSync(path.join(extension.extensionPath, 'examples', 'references.fmmd')));
   for (const asset of ['THIRD_PARTY_NOTICES.txt', 'assets/fonts/KaTeX_Main-Regular.woff2',
     'assets/preview.js', 'fastmath.tmLanguage.json']) {
     assert.ok(fs.existsSync(path.join(extension.extensionPath, 'dist', asset)), asset);
@@ -197,7 +251,8 @@ async function installedTest(extensions) {
   const diagnostics = () => vscode.languages.getDiagnostics(doc.uri).filter(d => d.source === 'FastMath');
   await waitFor(() => diagnostics().length === 1, 'packaged renderer');
   await vscode.window.activeTextEditor.edit(b => b.replace(doc.lineAt(0).range,
-    'Test $sqrt x+1$ and $bb [1]$ and $Bigg(x Bigg)$ and $big(x)$ and $l §( r §)$'
+    'See {@eq:extra}.\n\n  {#eq:extra}\n  z = 3\n\n'
+    + 'Test $sqrt x+1$ and $bb [1]$ and $Bigg(x Bigg)$ and $big(x)$ and $l §( r §)$'
     + ' and $--$ and $P(r, s)$ and $dd over ddx$ and   a*h*i   then   bf1'));
   await waitFor(() => diagnostics().length === 0, 'corrected formula');
   await doc.save();
@@ -206,13 +261,15 @@ async function installedTest(extensions) {
   const contents = fs.readFileSync(tex, 'utf8');
   for (const fragment of ['\\sqrt{x+1}', '\\Bigg(x\\Bigg)', '\\left.\\big(x\\right)', 'l(r)',
     '\\usepackage{graphicx}', '\\rotatebox[origin=c]{90}{$|$}', 'P\\left(r, s\\right)',
-    '\\frac{\\mathrm{d}}{\\mathrm{d}x}', 'a\\cdot h\\cdot i', '\\mathbf{1}'])
+    '\\frac{\\mathrm{d}}{\\mathrm{d}x}', 'a\\cdot h\\cdot i', '\\mathbf{1}',
+    '\\begin{equation}\\label{eq:extra}', '\\hyperref[eq:extra]'])
     assert.ok(contents.includes(fragment), fragment);
   const second = await open('compile-' + Date.now() + '.fmmd', '$bb [1]$');
   assert.equal(await vscode.commands.executeCommand('fastmath.exportAndCompile'), true);
   const output = fs.readFileSync(second.uri.fsPath.replace(/\.fmmd$/, '.tex'), 'utf8');
   assert.ok(output.includes('\\mathbbm{1}') && output.includes('\\usepackage{bbm}'));
   await interactionTest();
+  await referenceTest();
   log('PASS installed VSIX preview, diagnostics, manual export and bundled assets without Workshop');
 }
 
@@ -298,7 +355,11 @@ exports.run = async function () {
     assert.equal(await vscode.commands.executeCommand('fastmath.preview'), false);
     log('PASS language and preview guards');
     await interactionTest();
-    if (process.env.FASTMATH_BENCH) await benchmark(previews);
+    await referenceTest(previews);
+    if (process.env.FASTMATH_BENCH) {
+      await benchmark(previews);
+      await benchmark(previews, true);
+    }
   } catch (error) {
     log(error.stack);
     throw error;

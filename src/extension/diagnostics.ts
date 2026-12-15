@@ -20,7 +20,7 @@ export class Diagnostics implements vscode.Disposable {
 
   update(doc: vscode.TextDocument, preview: Issue[] = []) {
     if (!isFastMath(doc) || doc.isClosed) return;
-    const issues = snapshot(doc).formulas.flatMap(formula => formula.diagnostics);
+    const issues = snapshot(doc).diagnostics;
     const messages = [...issues, ...preview].map(({ from, to, message }) => {
       const range = new vscode.Range(doc.positionAt(from), doc.positionAt(to));
       const diagnostic = new vscode.Diagnostic(range, message, vscode.DiagnosticSeverity.Warning);

@@ -1,6 +1,6 @@
 # [Try FastMath in the online editor](https://m-ff-m.github.io/fastmath/)
 
-**[Install the VS Code extension](#install-the-vs-code-extension)** · [Grouping and spacing](#grouping-and-spacing) · [Symbol reference](SYMBOLS.md)
+**[Install the VS Code extension](#install-the-vs-code-extension)** · [Grouping and spacing](#grouping-and-spacing) · [Numbered equations and statements](#numbered-equations-and-statements) · [Symbol reference](SYMBOLS.md)
 
 Write Markdown and math in the same `.fmmd` file. Type `$sqrt x+1$`, then
 add spaces around `+`. The preview moves the 1 outside the square root.
@@ -288,6 +288,77 @@ $$
   In `\frac{a}{b}` FastMath turns the braces into visible delimiters, leaving
   the TeX command without its intended arguments.
 
+## Numbered equations and statements
+
+Give a display or statement a label with `{#…}` and link to it in prose
+with `{@…}`. You can refer to a result before introducing it. Both previews
+update the numbers and the link text as you edit.
+
+```fmmd
+Compare {@eq:expand} with {@thm:bound}.
+
+$$ {#eq:expand}
+(a-b)^2 = a^2 - 2 a b + b^2
+$$
+
+::: Theorem {#thm:bound} A product bound
+For real $a$ and $b$, we have $2 a b <= a^2 + b^2$.
+:::
+
+::: Proof
+The left side of {@eq:expand} is nonnegative. Add $2 a b$ to both sides of the resulting inequality.
+:::
+```
+
+The opening line reads “Compare Equation (1) with Theorem 1.” Click either
+reference in the preview or focus it with **Tab** and press **Enter**.
+In VS Code, put the cursor on a source reference and press **F12** for
+**Go to Definition**. Try the [complete worked example](examples/references.fmmd)
+to see all five block types together.
+
+For an **indented display**, put the label alone on the first indented line.
+Indent the label and each formula line with two spaces or a tab. Leave a
+blank line on each side of the block and keep the label next to the formula.
+Both rows below share one number.
+
+```fmmd
+See {@eq:values}.
+
+  {#eq:values}
+  f(x) &= x^2 //
+  f(2) &= 4
+```
+
+| Kind | Opening line | Reference |
+| --- | --- | --- |
+| Equation | `$$ {#eq:expand}` | `{@eq:expand}` |
+| Definition | `::: Definition {#def:positive} Positive number` | `{@def:positive}` |
+| Theorem | `::: Theorem {#thm:bound} A product bound` | `{@thm:bound}` |
+| Lemma | `::: Lemma {#lem:square}` | `{@lem:square}` |
+| Corollary | `::: Corollary {#cor:unit}` | `{@cor:unit}` |
+| Proof | `::: Proof` | Unnumbered, with an automatic □ at the end |
+
+- **Equations** share one counter across both display styles. For a dollar
+  display, put the label on the opening `$$` line, write the formula below
+  and close with `$$` on its own line.
+  One display gets one number, even with `&` and `//`. Use separate labeled
+  displays for separate numbers. Ordinary displays remain unnumbered.
+- **Statements** share a counter across headings. The label and plain-text
+  title are optional. Even an unlabeled statement takes a number. The
+  keywords accept any capitalization, so `::: definition`, `::: Definition`
+  and `::: DEFINITION` all work. Close with `:::` on its own line. Inside
+  you can use paragraphs, lists, tables, code and formulas. Keep these
+  blocks at the top level and put proofs after their statements.
+- **Labels** are case-sensitive. Use the prefix shown above, then a name
+  starting with an ASCII letter. Later characters can be letters, digits,
+  dots or hyphens. Proofs can contain references but cannot take labels.
+  Each label must be unique. Ambiguous or missing references stay visible
+  as typed, with a warning and no link. Write `\{@eq:expand}` for literal text.
+
+The TeX export uses `amsmath` for numbered equations, `amsthm` for
+statements and proofs, and `hyperref` for links. If a PDF shows `??`,
+run LaTeX again or use a Workshop recipe that handles multiple passes.
+
 ## Install the VS Code extension
 
 1. **[Download fastmath.vsix](https://github.com/M-FF-M/fastmath/raw/refs/heads/master/downloads/fastmath.vsix)**.
@@ -401,7 +472,8 @@ Workshop and pdfLaTeX integration check. Add `--auto` or `--missing` to the
 Workshop run to exercise automatic builds or an unavailable engine.
 `npm run test:preview` uses headless Edge. Set `VSCODE_EXECUTABLE`,
 `WORKSHOP_PATH` or `BROWSER_EXECUTABLE` for nonstandard installations.
-`npm run test:tex` compiles the example, grouping and symbol fixtures with pdfLaTeX.
+`npm run test:tex` compiles the examples and fixtures with pdfLaTeX. For labeled
+documents it runs twice and checks the resulting label numbers against the preview.
 `npm run test:host -- --vsix` installs the package in an empty test profile.
 Append `--upgrade-from path/to/previous.vsix` to install an older build first.
 `npm run test:site` checks the browser editor on a local project path.

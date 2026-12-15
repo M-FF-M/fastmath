@@ -1,4 +1,5 @@
 import { contentBlocks, type Content } from '../document/content';
+import { kindName } from '../document/numbering';
 import type { FastMathDocument, Issue } from '../document/source';
 import { preamble } from './preamble';
 
@@ -20,14 +21,42 @@ export interface ExportResult {
 
 /** Pure conversion. Only the extension's explicit action writes this string. */
 export function exportDocument(doc: FastMathDocument): ExportResult {
-  const diagnostics = doc.formulas.flatMap(formula => formula.diagnostics);
+  const diagnostics = [...doc.diagnostics];
   let links = false;
 
-  function render(item: Content, listDepth = 0): string {
+  function render(item: Content, listDepth = 0, proofEnd = false): string {
     if (typeof item === 'string') return escapeText(item);
+    if (item.tag === 'reference') {
+      links = true;
+      const number = `\\ref*{${item.key}}`;
+      const text = item.kind === 'equation' ? `(${number})` : number;
+      // Keep even a long name such as "Definition" and its number in
+      // one clickable fragment when the phrase falls at a line break.
+      return `\\mbox{\\hyperref[${item.key}]{${kindName(item.kind)}~${text}}}`;
+    }
+    if (item.tag === 'statement') {
+      const { kind, title, key } = item;
+      const proof = kind === 'proof';
+      // Protect closing square brackets inside optional titles. Only a
+      // validated label can become a TeX argument, never the raw marker.
+      const name = title && (proof ? `Proof (${title})` : title);
+      const option = name ? `[{${escapeText(name)}}]` : '';
+      const label = key ? `\\label{${key}}` : '';
+      const blocks = item.children.map((child, i) =>
+        render(child, listDepth, proof && i === item.children.length - 1));
+      return `\\begin{${kind}}${option}${label}\n${blocks.join('\n\n')}\n\\end{${kind}}`;
+    }
     if (item.tag === 'math') {
+      if (item.number) {
+        const label = item.key ? `\\label{${item.key}}` : '';
+        const body = item.failed ? `\\text{${escapeText(item.text)}}` : item.latex;
+        return `\\begin{equation}${label}\n${body}\n\\end{equation}`;
+      }
       if (item.failed) return escapeText(item.text);
-      return item.display ? `\\[\n${item.latex}\n\\]` : `\\(${item.latex}\\)`;
+      // Numbered displays already occupy the right margin. In that case
+      // amsthm places its automatic square on the line after the equation.
+      const qed = proofEnd ? '\\qedhere' : '';
+      return item.display ? `\\[\n${item.latex}${qed}\n\\]` : `\\(${item.latex}\\)`;
     }
     const level = listDepth + Number(item.tag === 'ol');
     const parts = item.children.map(child => render(child, level));

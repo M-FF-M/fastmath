@@ -14,7 +14,22 @@ export class PreviewRenderer {
   private rows: Row[] = [];
   private cached = new Map<string, HTMLElement>();
 
-  constructor(private readonly root: HTMLElement) {}
+  constructor(private readonly root: HTMLElement) {
+    // Handle mouse and keyboard activation inside the preview. Navigating
+    // the webview URL would discard the live document and its render cache.
+    root.addEventListener('click', event => {
+      const link = event.target instanceof Element && event.target.closest('a.fm-reference');
+      if (!link) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const id = link.getAttribute('href')?.slice(1);
+      const target = id && document.getElementById(id);
+      if (target && root.contains(target)) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'center' });
+      }
+    });
+  }
 
   update(blocks: Block[]) {
     let changed = 0, typeset = 0, hits = 0;

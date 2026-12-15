@@ -1,6 +1,6 @@
 {
   "name": "fastmath",
-  "version": "0.3.1",
+  "version": "0.4.1",
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -137,6 +137,7 @@
     "dist/fastmath.tmLanguage.json",
     "dist/THIRD_PARTY_NOTICES.txt",
     "examples/squares.fmmd",
+    "examples/references.fmmd",
     "SYMBOLS.md",
     "language-configuration.json"
   ],

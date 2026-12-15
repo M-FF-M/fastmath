@@ -7,9 +7,48 @@ export interface Range {
 
 export type Delimiter = 'dollars' | 'spaces' | 'indent';
 
+/** Marker ranges include the braces. Keys are case-sensitive and never
+ * interpolated into output until the document index has validated them. */
+export interface Label extends Range {
+  key: string;
+}
+
+export interface Equation {
+  // Only dollar displays have visible delimiters to highlight.
+  open?: Range;
+  label: Label;
+  body: Range;
+  close?: Range;
+}
+
+export type StatementKind = 'theorem' | 'lemma' | 'corollary' | 'definition' | 'proof';
+export type TargetKind = Exclude<StatementKind, 'proof'> | 'equation';
+
+export interface Target {
+  kind: TargetKind;
+  number: number;
+  label?: Label;
+  // Only a valid, unique label can supply a link or TeX key.
+  key?: string;
+}
+
+export interface Reference extends Label {
+  target?: Target;
+}
+
+export interface Statement {
+  kind: StatementKind;
+  open: Range;
+  label?: Label;
+  title?: Range;
+  body: Range;
+  close: Range;
+}
+
 export interface FormulaSource extends Range {
   display: boolean;
   delimiter: Delimiter;
+  equation?: Equation;
   text: string;
   // Maps formula-local UTF-16 boundaries to offsets in the original document.
   offsets: number[];
@@ -43,6 +82,9 @@ export interface DocumentNode extends Range {
   name: string;
   children: DocumentNode[];
   formula?: Formula;
+  reference?: Reference;
+  statement?: Statement;
+  target?: Target;
 }
 
 export interface FastMathDocument {
@@ -50,6 +92,9 @@ export interface FastMathDocument {
   explicitOnly: boolean;
   root: DocumentNode;
   formulas: Formula[];
+  targets: Target[];
+  references: Reference[];
+  diagnostics: Issue[];
 }
 
 const directive = '<!-- fastmath explicit -->';

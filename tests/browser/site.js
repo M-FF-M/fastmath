@@ -52,6 +52,27 @@ async function run() {
   check(preview.querySelectorAll('.katex').length === 3 && !preview.querySelector('.mfrac'), 'physical EOF only');
   update('Last   bf1');
   check(preview.querySelector('.mathbf') && mirroredText() === source.value, 'bold final digit');
+  const article = [
+    'Read **{@def:x}** and {@eq:wide}.',
+    '::: Definition {#def:x} Example', 'Body with $x$.', ':::',
+    '', '  {#eq:wide}', '  ' + 'x+'.repeat(80) + '1', '',
+    '::: PROOF', 'Apply {@def:x}.', ':::',
+  ].join('\n');
+  update(article);
+  check(mirroredText() === article && mirror.querySelector('.syntax-keyword'), 'statement source ranges');
+  check(preview.querySelector('.definition h4').textContent === 'Definition 1 (Example)', 'definition heading');
+  check(preview.querySelector('.qed').textContent === '□', 'automatic square');
+  const anchor = preview.querySelector('a[href="#fm-eq:wide"]');
+  check(anchor.textContent === 'Equation (1)' && !anchor.target, 'local reference');
+  anchor.click();
+  const equation = document.getElementById('fm-eq:wide');
+  check(document.activeElement === equation && !location.hash, 'local focus');
+  check(equation.scrollWidth <= equation.clientWidth + 1 && preview.scrollWidth <= preview.clientWidth + 1, 'number stays visible');
+  update(article.replace('{#eq:wide}', '{#eq:new}'));
+  document.querySelector('#issues').click();
+  check(source.value.slice(source.selectionStart, source.selectionEnd) === '{@eq:wide}', 'reference warning range');
+  update(article);
+  check(document.querySelector('#issues').hidden, 'reference recovery');
   update('~~~\n$sqrt x$\n~~~');
   check(!mirror.querySelector('.syntax-operator'), 'code fence');
   update('Text\n$sqrt x$\n\n' + ('A very long line with a $sqrt x$ and words. '.repeat(5) + '\n\n').repeat(12));

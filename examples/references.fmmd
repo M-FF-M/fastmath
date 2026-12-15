@@ -1,0 +1,31 @@
+# A product bound
+
+By {@lem:square} and {@eq:expand} we obtain {@thm:bound}.
+
+::: Definition {#def:nonnegative} Nonnegative number
+A real number $x$ is **nonnegative** if $x >= 0$.
+:::
+
+::: Lemma {#lem:square}
+For every real $x$, the square $x^2$ is nonnegative in the sense of {@def:nonnegative}.
+:::
+
+$$ {#eq:expand}
+(a-b)^2 &= a^2 - 2 a b + b^2 //
+&= a^2 + b^2 - 2 a b
+$$
+
+::: Theorem {#thm:bound} A product bound
+For real $a$ and $b$, we have $2 a b <= a^2 + b^2$.
+:::
+
+::: Proof
+Apply {@lem:square} to $a-b$. Substitute {@eq:expand} and add $2 a b$
+to both sides.
+:::
+
+::: Corollary {#cor:unit}
+Taking $b = 1$ in {@thm:bound} gives $2 a <= a^2 + 1$.
+:::
+
+Equality holds in {@cor:unit} when $a = 1$.

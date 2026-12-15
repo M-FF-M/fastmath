@@ -1,6 +1,22 @@
 import type { MarkdownConfig } from '@lezer/markdown';
 import type { DocumentSource, FormulaSource } from './source';
 
+/** Markdown and math consume their own contents first. A backslash before
+ * the opening brace is handled by Markdown's existing escape rule. */
+export const crossReferences: MarkdownConfig = {
+  defineNodes: ['CrossReference'],
+  parseInline: [{
+    name: 'CrossReference',
+    parse(cx, next, pos) {
+      if (next !== 123 || cx.char(pos + 1) !== 64) return -1; // {@
+      const start = pos - cx.offset;
+      const marker = /^\{@[^\s{}]*\}/.exec(cx.text.slice(start));
+      if (!marker) return -1;
+      return cx.addElement(cx.elt('CrossReference', pos, pos + marker[0].length));
+    },
+  }],
+};
+
 /** Translate § only in formula syntax. The replacement is one UTF-16 unit,
  * so the range map stays valid. Quoted and escaped characters remain literal. */
 export function formulaInput(text: string): string {

@@ -162,12 +162,22 @@ test('README snippets agree and the example proof survives a partially typed for
   const read = name => fs.readFileSync(require('node:path').join(__dirname, '..', name), 'utf8');
   const snippets = [...read('README.md').matchAll(/```fmmd\r?\n([\s\S]*?)```/g)];
   const squares = ['x\\in\\mathbb{R}', 'x^{2}\\geq0'];
+  const aligned = '\\begin{aligned}f\\left(x\\right)&=x^{2}\\\\f\\left(2\\right)&=4\\end{aligned}';
   assert.deepEqual(snippets.map(([, snippet]) => parseDocument(snippet).formulas.map(f => f.latex)),
     [squares, squares, [
-      '\\begin{aligned}f\\left(x\\right)&=x^{2}\\\\f\\left(2\\right)&=4\\end{aligned}',
+      aligned,
       '\\begin{matrix}1&0\\\\0&1\\end{matrix}',
       '\\begin{cases}x&x\\geq0\\\\-x&x<0\\end{cases}',
-    ]]);
+    ], [
+      '\\left(a-b\\right)^{2}=a^{2}-2a b+b^{2}', 'a', 'b', '2a b\\leq a^{2}+b^{2}', '2a b',
+    ], [aligned]]);
+  const indented = parseDocument(snippets.at(-1)[1]);
+  assert.deepEqual(indented.diagnostics, []);
+  assert.equal(indented.references[0].target.key, 'eq:values');
+  const numbered = parseDocument(snippets.at(-2)[1]);
+  assert.deepEqual(numbered.diagnostics, []);
+  assert.deepEqual(numbered.references.map(r => [r.target.kind, r.target.number]),
+    [['equation', 1], ['theorem', 1], ['equation', 1]]);
   const proof = read('examples/squares.fmmd');
   const doc = parseDocument(proof);
   const blocks = doc.root.children.map(node => node.name);

@@ -30,6 +30,42 @@ try {
   renderer.update(contentBlocks(parseDocument(sample)));
   check(root.querySelectorAll('.katex').length === 17, 'all sample formulas');
   check(!root.querySelector('.math-error'), 'sample math');
+  const numbered = [
+    'See {@thm:A} and {@eq:wide}.',
+    '::: Theorem {#thm:A} <img src=x> & friends', 'From {@eq:wide} we know $x$.', ':::',
+    '$$ {#eq:wide}', 'x+'.repeat(100) + '1', '$$',
+    '::: Proof', 'Done.', ':::',
+    '::: proof', '- item', ':::',
+    '::: proof', '$$x=y$$', ':::',
+    '::: Proof', '$$ {#eq:last}', 'x=y', '$$', ':::',
+  ].join('\n');
+  renderer.update(contentBlocks(parseDocument(numbered)));
+  const theorem = root.querySelector<HTMLElement>('.theorem')!;
+  check(theorem.getAttribute('aria-label') === 'Theorem 1 (<img src=x> & friends)', 'plain title');
+  check(!root.querySelector('img') && !root.querySelector('.math-error'), 'inert HTML and valid math');
+  check(root.querySelectorAll('.qed').length === 4 && root.querySelectorAll('.proof').length === 4, 'one QED per proof');
+  check(root.querySelector('.proof p .qed') && root.querySelector('.proof .equation-row .qed'), 'QED placement');
+  const link = root.querySelector<HTMLAnchorElement>('.fm-reference')!;
+  check(link.tabIndex === 0 && link.textContent === 'Theorem 1', 'focusable numbered reference');
+  link.focus();
+  link.click();
+  check(document.activeElement === theorem && !location.hash, 'local link focuses the destination');
+  const row = root.querySelector<HTMLElement>('.equation-row')!;
+  const scroll = row.querySelector<HTMLElement>('.display-math')!;
+  const tag = row.querySelector<HTMLElement>('.equation-number')!;
+  const left = tag.getBoundingClientRect().left;
+  scroll.scrollLeft = 100;
+  check(scroll.scrollLeft > 0 && tag.getBoundingClientRect().left === left, 'fixed equation number');
+  check(tag.textContent === '(1)' && root.scrollWidth <= root.clientWidth + 1, 'wide equation stays inside preview');
+  const inserted = '::: lemma\nNew\n:::\n$$ {#eq:earlier}\nx=y\n$$\n';
+  const renumbered = renderer.update(contentBlocks(parseDocument(inserted + numbered)));
+  check(renumbered.typeset === 0 && renumbered.hits > 0, 'renumbering reuses KaTeX');
+  check(root.querySelector('.fm-reference')?.textContent === 'Theorem 2', 'renumbered statement');
+  check(root.querySelector('a[href="#fm-eq:wide"]')?.textContent === 'Equation (2)', 'renumbered equation');
+  const duplicate = '::: theorem {#thm:A}\nDuplicate\n:::\n';
+  renderer.update(contentBlocks(parseDocument(duplicate + numbered)));
+  check(!document.getElementById('fm-thm:A') && !root.querySelector('a[href="#fm-thm:A"]'), 'duplicate anchor suppressed');
+  check(root.textContent?.includes('{@thm:A}'), 'ambiguous text remains visible');
   root.dataset.result = 'PASS';
 } catch (error) {
   root.dataset.result = String(error);

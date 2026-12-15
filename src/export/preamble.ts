@@ -36,6 +36,7 @@ export function preamble(doc: FastMathDocument, links: boolean, diagnostics: Iss
   }
 
   const packages = ['amsmath', 'amssymb'];
+  if (doc.root.children.some(node => node.statement)) packages.push('amsthm');
   if (commands.has('rotatebox')) packages.push('graphicx');
   if (commands.has('llbracket') || commands.has('rrbracket')) packages.push('stmaryrd');
   // The original bbm font only contains 1 and 2. Select a complete digit
@@ -59,6 +60,18 @@ export function preamble(doc: FastMathDocument, links: boolean, diagnostics: Iss
   if (commands.has('mathscr')) alphabets.push('scr=boondox');
   if (alphabets.length) lines.push(`\\usepackage[${alphabets.join(',')}]{mathalpha}`);
   if (links) lines.push('\\usepackage{hyperref}');
+  if (links && doc.references.some(ref => ref.target)) lines.push('\\hypersetup{linkbordercolor={0.1 0.4 0.5}}');
+  if (doc.targets.some(target => target.kind !== 'equation')) {
+    // Match the document-wide counter in the preview. Equation numbers
+    // belong to amsmath's independent equation counter.
+    lines.push(
+      '\\newtheorem{theorem}{Theorem}',
+      '\\newtheorem{lemma}[theorem]{Lemma}',
+      '\\newtheorem{corollary}[theorem]{Corollary}',
+      '\\theoremstyle{definition}',
+      '\\newtheorem{definition}[theorem]{Definition}',
+    );
+  }
   for (const [command, definition] of Object.entries(aliases)) {
     if (commands.has(command)) lines.push(`\\providecommand{\\${command}}{${definition}}`);
   }

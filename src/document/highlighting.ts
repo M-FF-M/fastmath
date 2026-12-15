@@ -38,7 +38,23 @@ function category(atom: Atom, formula: Formula): TokenType {
  * zero-width and must never color the preceding real character. */
 export function highlights(doc: FastMathDocument): Highlight[] {
   const result: Highlight[] = [];
+  function mark(range: Range | undefined, type: TokenType) {
+    if (range) result.push({ from: range.from, to: range.to, type });
+  }
+  for (const { statement } of doc.root.children) {
+    if (!statement) continue;
+    mark(statement.open, 'keyword');
+    mark(statement.label, 'enumMember');
+    mark(statement.title, 'string');
+    mark(statement.close, 'keyword');
+  }
+  for (const ref of doc.references) mark(ref, 'enumMember');
   for (const f of doc.formulas) {
+    if (f.equation) {
+      mark(f.equation.open, 'keyword');
+      mark(f.equation.label, 'enumMember');
+      mark(f.equation.close, 'keyword');
+    }
     function add(start: number, end: number, type: TokenType) {
       forEachSourceLine(f, start, end, (from, to) => result.push({ from, to, type }));
     }
@@ -67,5 +83,5 @@ export function highlights(doc: FastMathDocument): Highlight[] {
     }
     f.tokens.forEach(visit);
   }
-  return result;
+  return result.sort((a, b) => a.from - b.from);
 }

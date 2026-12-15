@@ -21,6 +21,10 @@ changes to the user. Keep testing and packaging local unless asked to publish.
 - [src/document/](src/document/) owns Markdown parsing, delimiter precedence, original
   source positions, formula diagnostics, shared syntax colors and matching.
   Derive argument highlights from the bound tree. A name such as `sin` has no argument.
+  [statements.ts](src/document/statements.ts) pairs top-level fences after Markdown
+  parsing. [numbering.ts](src/document/numbering.ts) resolves labels for both previews,
+  Go to Definition and TeX. Only a validated, unique key may become a destination.
+  Use [references.fmmd](examples/references.fmmd) to check numbering and forward links.
 - [src/preview/](src/preview/) and [src/export/](src/export/) render the document as
   local KaTeX and as standalone TeX. Keep compatibility mappings out of the parser.
 - [src/extension/](src/extension/) contains the VS Code adapters. [package.json](package.json)

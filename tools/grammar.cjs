@@ -53,6 +53,8 @@ const patterns = [
 ];
 
 const marker = { 0: { name: 'keyword.other.math.fastmath' } };
+const label = { name: 'constant.language.fastmath' };
+const fence = { name: 'keyword.control.fastmath' };
 const prose = { include: 'text.html.markdown' };
 const inject = 'L:text.fastmath -markup.raw -markup.inline.raw -markup.fenced_code -meta.math.fastmath -markup.underline.link';
 const gap = '(?<=\\S)   (?=\\S)';
@@ -73,6 +75,13 @@ const grammar = {
     },
     [inject]: {
       patterns: [
+        { match: '^ {0,3}(:::[ \\t]+(?i:definition|theorem|lemma|corollary|proof))(?=[ \\t]|$)(?:[ \\t]+(\\{#[^}\\n]*\\}))?(.*)$',
+          captures: { 1: fence, 2: label, 3: { name: 'string.other.fastmath' } } },
+        { name: fence.name, match: '^ {0,3}:::[ \\t]*$' },
+        { name: label.name, match: '(?<!\\\\)\\{@(?:eq|thm|def|lem|cor):[A-Za-z][A-Za-z0-9.-]*\\}' },
+        { name: 'meta.math.fastmath', begin: '^(\\s*\\$\\$)[ \\t]+(\\{#[^}\\n]*\\})[ \\t]*$',
+          end: '\\$\\$\\s*$', beginCaptures: { 1: marker[0], 2: label }, endCaptures: marker,
+          patterns: [{ include: '#math' }] },
         { name: 'meta.math.fastmath', begin: '^\\s*\\$\\$', end: '\\$\\$\\s*$',
           beginCaptures: marker, endCaptures: marker, patterns: [{ include: '#math' }] },
         { name: 'meta.math.fastmath', begin: '(?<![\\\\$])\\$(?![\\s$])(?=[^$\\n]*[^\\s$]\\$(?![\\d$]))',

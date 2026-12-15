@@ -1,15 +1,19 @@
 import { parser, Table } from '@lezer/markdown';
-import { inlineMath } from './inline';
+import { crossReferences, inlineMath } from './inline';
 import { displayMath } from './display';
+import { groupStatements, statementFences } from './statements';
+import { numberDocument } from './numbering';
 import { DocumentSource } from './source';
-import type { DocumentNode, FastMathDocument, Formula, FormulaSource } from './source';
+import type { DocumentNode, FastMathDocument, Formula, FormulaSource, Issue, Reference } from './source';
 import { analyzeFormula } from './formula';
 
 /** Lezer splits table rows before running inline parsers. When a table is
  * possible, find protected spans first and hide only their pipes. The second
  * parse reads a same-length copy. All slices still come from the original. */
 function markdownTree(src: DocumentSource, spans: Map<number, FormulaSource>) {
-  const markdown = parser.configure([inlineMath(src, spans), displayMath(src, spans)]);
+  const markdown = parser.configure([
+    inlineMath(src, spans), displayMath(src, spans), crossReferences, statementFences,
+  ]);
   const tree = markdown.parse(src.text);
   if (!src.text.includes('|') || !/^[ \t>|:]*-+[ \t|:-]*$/m.test(src.text)) return tree;
   const pieces: string[] = [];
@@ -39,6 +43,8 @@ export function parseDocument(source: string): FastMathDocument {
   const tree = markdownTree(src, spans);
   const stack: DocumentNode[] = [];
   const formulas: Formula[] = [];
+  const references: Reference[] = [];
+  const diagnostics: Issue[] = [];
   let root: DocumentNode | undefined;
   tree.iterate({
     enter({ name, from, to }) {
@@ -50,6 +56,13 @@ export function parseDocument(source: string): FastMathDocument {
         if (!span) throw new Error('Missing formula source range');
         node.formula = analyzeFormula(span);
         formulas.push(node.formula);
+        diagnostics.push(...node.formula.diagnostics);
+      } else if (name === 'UnclosedEquation') {
+        diagnostics.push({ from: node.from, to: node.to, message: 'Missing closing $$ for equation.' });
+      } else if (name === 'CrossReference'
+        && !stack.some(parent => ['Link', 'Image', 'Autolink', 'LinkReference'].includes(parent.name))) {
+        node.reference = { from: node.from, to: node.to, key: source.slice(node.from + 2, node.to - 1) };
+        references.push(node.reference);
       }
       if (!root) root = node;
       else stack[stack.length - 1].children.push(node);
@@ -58,5 +71,8 @@ export function parseDocument(source: string): FastMathDocument {
     leave() { stack.pop(); },
   });
   if (!root) throw new Error('Missing Markdown root');
-  return { source, explicitOnly: src.explicitOnly, root, formulas };
+  groupStatements(root, source, diagnostics);
+  const targets = numberDocument(root, references, diagnostics);
+  diagnostics.sort((a, b) => a.from - b.from);
+  return { source, explicitOnly: src.explicitOnly, root, formulas, targets, references, diagnostics };
 }
